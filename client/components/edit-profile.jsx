@@ -16,8 +16,12 @@ class EditProfile extends Component {
       genre2: '',
       genre3: '',
       editing: false,
+      confirmingReset: false,
     };
     this.handleFile = this.handleFile.bind(this);
+    this.handleResetPasswordClick = this.handleResetPasswordClick.bind(this);
+    this.cancelResetPassword = this.cancelResetPassword.bind(this);
+    this.confirmResetPassword = this.confirmResetPassword.bind(this);
     this.handleChange = this.handleChange.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
     this.handleReset = this.handleReset.bind(this);
@@ -97,6 +101,55 @@ class EditProfile extends Component {
       genre3: profile.genre3,
       editing: !this.state.editing,
     });
+  }
+
+  handleResetPasswordClick(event) {
+    event.preventDefault();
+    this.setState({ confirmingReset: true });
+  }
+
+  cancelResetPassword() {
+    this.setState({ confirmingReset: false });
+  }
+
+  confirmResetPassword() {
+    this.props.history.push('/email');
+  }
+
+  renderResetWarning() {
+    if (!this.state.confirmingReset) return null;
+    const { email } = this.props.profile;
+    return (
+      <div className="alert alert-warning mt-2" role="alertdialog" aria-labelledby="reset-warning-title">
+        <h6 id="reset-warning-title" className="font-weight-bold">
+          <i className="fas fa-exclamation-triangle"></i> Are you sure you want to reset your password?
+        </h6>
+        <p className="mb-2">
+          You will be taken to the password reset page, where a reset link will be e-mailed
+          to {email ? <strong>{email}</strong> : 'your e-mail address'}. The link expires after
+          1 hour, and your current password keeps working until you choose a new one.
+        </p>
+        {this.state.editing && (
+          <p className="mb-2 text-danger">
+            You have unsaved profile changes. They will be lost if you continue.
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={this.confirmResetPassword}
+          className="btn btn-warning btn-sm mr-2"
+        >
+          Continue
+        </button>
+        <button
+          type="button"
+          onClick={this.cancelResetPassword}
+          className="btn btn-secondary btn-sm"
+        >
+          Cancel
+        </button>
+      </div>
+    );
   }
 
   clearFields() {
@@ -312,7 +365,8 @@ class EditProfile extends Component {
             </form>
             <br />
             <h5>Reset Password</h5>
-            <Link to="/email">Click here</Link>
+            <Link to="/email" onClick={this.handleResetPasswordClick}>Click here</Link>
+            {this.renderResetWarning()}
             <div className="col-6">
               <form
                 onSubmit={this.handleSubmit}

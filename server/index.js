@@ -20,40 +20,53 @@ const server = http.createServer(app);
 const { Server } = require('socket.io');
 const discogsDB = new Discogs().database();
 
+// Maps a unique-violation (23505) from the "users" table to the form field
+// the client should flag. "unique_email_lower" is the case-insensitive index
+// on LOWER("email"), so "Foo@x.com" and "foo@x.com" count as the same address.
+const duplicateFieldByConstraint = {
+  unique_name: 'name',
+  unique_username: 'username',
+  unique_email: 'email',
+  unique_email_lower: 'email',
+};
+
+function duplicateField(err) {
+  return duplicateFieldByConstraint[err.constraint] || 'unknown';
+}
+
 app.use(cors());
 app.use(staticMiddleware);
 app.use(sessionMiddleware);
 app.use(express.json());
 
 const io = new Server(server);
-/* (http, {
-  cors: {
-    origin: [`http://localhost:${process.env.CHAT_PORT}`, 'https://metalink.keith-tachibana.com', `http://localhost:${process.env.PORT}`],
-    methods: ['GET', 'POST']
-  }
-});
-*/
 
 const storage = multer.diskStorage({
   destination: './server/public/images/profileImages',
   filename: function (req, file, cb) {
-    cb(null, path.basename(file.originalname, path.extname(file.originalname)) + '-' + Date.now() + path.extname(file.originalname));
-  }
+    cb(
+      null,
+      path.basename(file.originalname, path.extname(file.originalname)) +
+        '-' +
+        Date.now() +
+        path.extname(file.originalname)
+    );
+  },
 });
 
 const upload = multer({
-  storage
+  storage,
 });
 
 app.get('/api/users', (req, res, next) => {
   const sql = `
     SELECT "userId",
-           "name",
-           "username",
-           "email",
-           "zipcode",
-           "createdAt"
-      FROM "users";
+    "name",
+    "username",
+    "email",
+    "zipcode",
+    "createdAt"
+    FROM "users";
   `;
   db.query(sql)
     .then(result => res.json(result.rows))
@@ -64,8 +77,8 @@ app.get('/api/auth', (req, res, next) => {
   if (!req.session.userId) return res.json({ user: null });
   const sql = `
     SELECT "userId", "name", "username", "email", "zipcode", "phone", "profileImage", "genre1", "genre2", "genre3"
-      FROM "users"
-     WHERE "userId" = $1;`;
+    FROM "users"
+    WHERE "userId" = $1;`;
   db.query(sql, [req.session.userId])
     .then(result => {
       const user = result.rows[0];
@@ -76,11 +89,13 @@ app.get('/api/auth', (req, res, next) => {
 
 app.get('/api/profile/:userId', (req, res, next) => {
   const { userId } = req.params;
-  if (typeof userId === 'undefined') { throw new ClientError('The userId is required.', 400); } else {
+  if (typeof userId === 'undefined') {
+    throw new ClientError('The userId is required.', 400);
+  } else {
     const sql = `
       SELECT "userId", "name", "username", "email", "zipcode", "phone", "profileImage", "genre1", "genre2", "genre3"
-        FROM "users"
-       WHERE "userId" = $1;
+      FROM "users"
+      WHERE "userId" = $1;
     `;
     db.query(sql, [userId])
       .then(result => {
@@ -95,14 +110,12 @@ app.get('/api/profile/:userId', (req, res, next) => {
           profileImage: profile[0].profileImage,
           genre1: profile[0].genre1,
           genre2: profile[0].genre2,
-          genre3: profile[0].genre3
+          genre3: profile[0].genre3,
         });
       })
       .catch(err => {
         console.error(err);
-        res.status(500).json({
-          error: 'An unexpected error occurred.'
-        });
+        throw new ClientError('An unexpected error occurred.', 500);
       });
   }
 });
@@ -110,14 +123,14 @@ app.get('/api/profile/:userId', (req, res, next) => {
 app.get('/api/posts', (req, res, next) => {
   const sql = `
     SELECT "p"."postId",
-           "p"."userId",
-           "p"."subject",
-           "p"."content",
-           "p"."datePosted",
-           "u"."username"
-      FROM "posts" AS "p"
-      JOIN "users" AS "u" USING ("userId")
-     ORDER BY "postId" DESC;
+    "p"."userId",
+    "p"."subject",
+    "p"."content",
+    "p"."datePosted",
+    "u"."username"
+    FROM "posts" AS "p"
+    JOIN "users" AS "u" USING ("userId")
+    ORDER BY "postId" DESC;
   `;
   db.query(sql)
     .then(result => res.json(result.rows))
@@ -129,17 +142,20 @@ app.get('/api/concerts/:location', (req, res, next) => {
   const ticketMasterApiKey = process.env.ticketMasterAPI_KEY;
   const metalClassificationId = 'KnvZfZ7vAvt';
   const zipPattern = /^\d{5}(?:[-\s]\d{4})?$/;
-  const cityPattern = /^([A-Za-z][A-Za-z .'-]*[A-Za-z.])(?:\s*,\s*([A-Za-z]{2}))?$/;
+  const cityPattern =
+    /^([A-Za-z][A-Za-z .'-]*[A-Za-z.])(?:\s*,\s*([A-Za-z]{2}))?$/;
   const params = new URLSearchParams({
     apikey: ticketMasterApiKey,
     classificationId: metalClassificationId,
-    countryCode: 'US'
+    countryCode: 'US',
   });
   if (zipPattern.test(location)) {
     params.set('postalCode', location.slice(0, 5));
   } else {
     const cityMatch = location.match(cityPattern);
-    if (!cityMatch) return res.status(400).json({ error: 'Enter a valid US zip code or city name' });
+    if (!cityMatch) {
+      throw new ClientError('Enter a valid US zip code or city name', 400);
+    }
     params.set('city', cityMatch[1].trim());
     if (cityMatch[2]) params.set('stateCode', cityMatch[2].toUpperCase());
   }
@@ -147,11 +163,17 @@ app.get('/api/concerts/:location', (req, res, next) => {
   fetch(ticketMasterUrl)
     .then(response => response.json())
     .then(results => {
-      if (!results || typeof results._embedded === 'undefined' || !Array.isArray(results._embedded.events)) {
-        return res.status(404).json({ error: 'No events found' });
+      if (
+        !results ||
+        typeof results._embedded === 'undefined' ||
+        !Array.isArray(results._embedded.events)
+      ) {
+        throw new ClientError('No events found', 404);
       }
       const parsedEvents = results._embedded.events.map(obj => {
-        const venues = (obj._embedded && obj._embedded.venues && obj._embedded.venues[0]) || {};
+        const venues =
+          (obj._embedded && obj._embedded.venues && obj._embedded.venues[0]) ||
+          {};
         const city = venues.city ? venues.city.name : '';
         const state = venues.state ? venues.state.stateCode : '';
         return {
@@ -162,10 +184,16 @@ app.get('/api/concerts/:location', (req, res, next) => {
           location: [city, state].filter(Boolean).join(', '),
           long: venues.location ? venues.location.longitude : null,
           lat: venues.location ? venues.location.latitude : null,
-          image: Array.isArray(obj.images) && obj.images.length > 0 ? obj.images[0].url : '',
-          genre: Array.isArray(obj.classifications) && obj.classifications[0] && obj.classifications[0].genre
-            ? obj.classifications[0].genre.name
-            : ''
+          image:
+            Array.isArray(obj.images) && obj.images.length > 0
+              ? obj.images[0].url
+              : '',
+          genre:
+            Array.isArray(obj.classifications) &&
+            obj.classifications[0] &&
+            obj.classifications[0].genre
+              ? obj.classifications[0].genre.name
+              : '',
         };
       });
       return res.status(200).json(parsedEvents);
@@ -189,25 +217,36 @@ app.get('/api/bands/:band', async (req, res, next) => {
     const query = encodeURIComponent(band.trim());
     const apiKey = process.env.DISCOGS_API_KEY;
     const apiSecret = process.env.DISCOGS_API_SECRET;
-    const response = await fetch(`https://api.discogs.com/database/search?type=artist&q=${query}`, {
-      method: 'GET',
-      headers: {
-        'User-Agent': 'Metalink/1.0',
-        Authorization: `Discogs key=${apiKey}, secret=${apiSecret}`
+    const response = await fetch(
+      `https://api.discogs.com/database/search?type=artist&q=${query}`,
+      {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'Metalink/1.0',
+          Authorization: `Discogs key=${apiKey}, secret=${apiSecret}`,
+        },
       }
-    });
+    );
     if (response.status === 429) {
-      return res.status(429).json({ error: 'Discogs is rate limiting us. Please wait a few seconds and try again.' });
+      throw new ClientError(
+        'Discogs is rate limiting us. Please wait a few seconds and try again.',
+        429
+      );
     }
     const result = await response.json();
-    if (!result || !Array.isArray(result.results) || result.results.length === 0) {
-      return res.status(404).json({ error: 'No band found with that name.' });
+    if (
+      !result ||
+      !Array.isArray(result.results) ||
+      result.results.length === 0
+    ) {
+      throw new ClientError('No band found with that name.', 404);
     }
     const artist = result.results[0];
     // Discogs returns a transparent spacer.gif for artists with no photo.
-    const image = artist.cover_image && !artist.cover_image.includes('spacer')
-      ? artist.cover_image
-      : null;
+    const image =
+      artist.cover_image && !artist.cover_image.includes('spacer')
+        ? artist.cover_image
+        : null;
     const payload = { band: artist.title, image, id: artist.id };
     bandCache.set(cacheKey, payload);
     res.status(200).json(payload);
@@ -226,8 +265,14 @@ app.get('/api/discogs/:id', (req, res, next) => {
       const payload = { profile: data.profile };
       discogsCache.set(id, payload);
       res.status(200).json(payload);
-    } else if (err && (err.statusCode === 429 || /too quickly/i.test(err.message || ''))) {
-      res.status(429).json({ error: 'Discogs is rate limiting us. Please wait a few seconds and try again.' });
+    } else if (
+      err &&
+      (err.statusCode === 429 || /too quickly/i.test(err.message || ''))
+    ) {
+      throw new ClientError(
+        'Discogs is rate limiting us. Please wait a few seconds and try again.',
+        429
+      );
     } else {
       next(err);
     }
@@ -242,9 +287,7 @@ app.get('/api/chat', (req, res, next) => {
   db.query(sql)
     .then(result => {
       if (result.rows.length === 0) {
-        res.status(401).json({
-          message: 'No chat messages found.'
-        });
+        throw new ClientError('No chat messages found.', 404);
       } else {
         res.status(200).json(result.rows);
       }
@@ -261,7 +304,7 @@ app.get('/api/videos/:term', (req, res, next) => {
     .then(results => res.status(200).json(results))
     .catch(err => {
       console.error(err);
-      res.status(502).json({ error: 'Unable to fetch videos from YouTube right now. Please try again later.' });
+      throw new ClientError('Unable to fetch videos from YouTube right now. Please try again later.', 502);
     });
 });
 
@@ -270,18 +313,18 @@ app.get('/api/reset', (req, res, next) => {
   const value = [resetPasswordToken];
   const sql = `
     SELECT "username"
-      FROM "users"
-     WHERE "resetPasswordToken" = $1
-       AND TO_TIMESTAMP("resetPasswordExpires", 'YYYY-MM-DD HH24:MI:SS') > NOW();
+    FROM "users"
+    WHERE "resetPasswordToken" = $1
+    AND TO_TIMESTAMP("resetPasswordExpires", 'YYYY-MM-DD HH24:MI:SS') > NOW();
   `;
   db.query(sql, value)
     .then(result => {
       if (result.rows.length === 0) {
-        res.json('The password reset link is invalid or has expired.');
+        throw new ClientError('The password reset link is invalid or has expired.', 400);
       } else {
         res.status(200).send({
           username: result.rows[0].username,
-          message: 'The password reset link is valid.'
+          message: 'The password reset link is valid.',
         });
       }
     })
@@ -290,22 +333,20 @@ app.get('/api/reset', (req, res, next) => {
 
 app.delete('/api/posts/:postId', (req, res, next) => {
   const { postId } = req.params;
-  if ((!parseInt(postId, 10)) || (parseInt(postId) < 0)) {
+  if (!parseInt(postId, 10) || parseInt(postId) < 0) {
     throw new ClientError('The postId must be a positive integer', 400);
   }
   const params = [postId];
   const sql = `
     DELETE FROM "posts"
-     WHERE "postId" = $1
+    WHERE "postId" = $1
     RETURNING *;
   `;
   db.query(sql, params)
     .then(result => {
       const post = result.rows[0];
       if (!post) {
-        res.status(404).json({
-          error: `Cannot find post with postId ${postId}.`
-        });
+        throw new ClientError(`Cannot find post with postId ${postId}.`, 404);
       } else {
         res.status(204).json(post);
       }
@@ -326,39 +367,52 @@ app.post('/api/posts', (req, res, next) => {
     })
     .catch(err => {
       console.error(err);
-      res.status(500).json({
-        error: 'Internal service error'
-      });
+      throw new ClientError('Internal service error', 500);
     });
 });
 
-app.post('/api/profileImage', upload.single('profileImage'), (req, res, next) => {
-  if (!req.file) {
-    throw new ClientError('File not received!', 400);
-  } else {
-    const sql = `
+app.post(
+  '/api/profileImage',
+  upload.single('profileImage'),
+  (req, res, next) => {
+    if (!req.file) {
+      throw new ClientError('File not received!', 400);
+    } else {
+      const sql = `
       UPDATE "users"
-         SET "profileImage" = $1
-       WHERE "userId" = $2
+      SET "profileImage" = $1
+      WHERE "userId" = $2
       RETURNING *;
     `;
-    db.query(sql, ['/images/profileImages/' + req.file.filename, req.session.userId])
-      .then(result => {
-        const profileImage = result.rows;
-        if (!profileImage) {
-          res.status(404).json({
-            error: 'Cannot find user with that userId.'
-          });
-        } else {
-          res.status(200).send(`/images/profileImages/${req.file.filename}`);
-        }
-      })
-      .catch(err => next(err));
+      db.query(sql, [
+        '/images/profileImages/' + req.file.filename,
+        req.session.userId,
+      ])
+        .then(result => {
+          const profileImage = result.rows;
+          if (!profileImage) {
+            throw new ClientError('Cannot find user with that userId.', 404);
+          } else {
+            res.status(200).send(`/images/profileImages/${req.file.filename}`);
+          }
+        })
+        .catch(err => next(err));
+    }
   }
-});
+);
 
 app.post('/api/signup', (req, res, next) => {
-  const { fullname, password, username, email, zipcode, phone, genre1, genre2, genre3 } = req.body;
+  const {
+    fullname,
+    password,
+    username,
+    email,
+    zipcode,
+    phone,
+    genre1,
+    genre2,
+    genre3,
+  } = req.body;
   bcrypt.hash(password, 12, (err, hash) => {
     if (err) {
       next(err);
@@ -368,20 +422,26 @@ app.post('/api/signup', (req, res, next) => {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         RETURNING *;
       `;
-      const values = [fullname, hash, username, email, zipcode, phone, genre1, genre2, genre3];
+      const values = [
+        fullname,
+        hash,
+        username,
+        email,
+        zipcode,
+        phone,
+        genre1,
+        genre2,
+        genre3,
+      ];
       db.query(sql, values)
         .then(result => {
           res.status(201).json(result.rows[0]);
         })
         .catch(err => {
           if (err.code === '23505') {
-            const constraintToField = {
-              unique_name: 'name',
-              unique_username: 'username',
-              unique_email: 'email'
-            };
-            const field = constraintToField[err.constraint] || 'unknown';
-            res.status(400).json({ error: 'duplicate', field });
+            res
+              .status(400)
+              .json({ error: 'duplicate', field: duplicateField(err) });
           } else {
             next(err);
           }
@@ -394,33 +454,29 @@ app.post('/api/login', (req, res, next) => {
   const { username, password } = req.body;
   const sql = `
     SELECT "password"
-      FROM "users"
-     WHERE "username" = $1;
+    FROM "users"
+    WHERE "username" = $1;
   `;
   const idSQL = `
     SELECT "userId"
-      FROM "users"
-     WHERE "username" = $1;
+    FROM "users"
+    WHERE "username" = $1;
   `;
   const value = [username];
   db.query(sql, value)
     .then(result => {
       if (result.rows.length === 0) {
-        res.status(401).json({
-          message: 'No user found with that username.'
-        });
+        throw new ClientError('No user found with that username.', 401);
       } else {
         bcrypt.compare(password, result.rows[0].password, (err, compare) => {
           if (err) {
-            console.error(err.message);
+            throw new ClientError('An error occurred during password comparison.', 500);
           } else if (!compare) {
-            res.status(401).json({
-              message: 'You entered an incorrect password.'
-            });
+            throw new ClientError('You entered an incorrect password.', 401);
           } else {
             db.query(idSQL, value)
               .then(idResult => {
-                if (!idResult) {
+                if (idResult.rows.length === 0) {
                   throw new ClientError('No user found with that userId', 401);
                 } else {
                   req.session.userId = idResult.rows[0].userId;
@@ -436,28 +492,30 @@ app.post('/api/login', (req, res, next) => {
 });
 
 app.post('/api/email', (req, res, next) => {
-  const { email } = req.body;
+  const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
   if (!email) {
     throw new ClientError('E-mail address is required.', 400);
   } else {
+    // E-mail addresses are matched case-insensitively, since users rarely type
+    // them with the same capitalization they registered with.
     const sql = `
-      SELECT "username"
-        FROM "users"
-       WHERE "email" = $1;
+      SELECT "username", "email"
+      FROM "users"
+      WHERE LOWER("email") = LOWER($1)
+      ORDER BY "userId"
+      LIMIT 1;
     `;
     const value = [email];
     db.query(sql, value)
       .then(result => {
         if (result.rows.length === 0) {
-          res.status(404).json({
-            message: 'That e-mail address was not found.'
-          });
+          throw new ClientError('That e-mail address was not found.', 404);
         } else {
           const token = crypto.randomBytes(20).toString('hex');
           const updateSQL = `
             UPDATE "users"
-               SET "resetPasswordToken" = $1, "resetPasswordExpires" = NOW() + INTERVAL '1 hour'
-             WHERE "username" = $2;
+            SET "resetPasswordToken" = $1, "resetPasswordExpires" = NOW() + INTERVAL '1 hour'
+            WHERE "username" = $2;
           `;
           const updateValues = [token, result.rows[0].username];
           db.query(updateSQL, updateValues)
@@ -468,27 +526,28 @@ app.post('/api/email', (req, res, next) => {
                 auth: {
                   type: 'login',
                   user: `${process.env.EMAIL_ADDRESS}`,
-                  pass: `${process.env.EMAIL_PASSWORD}`
-                }
+                  pass: `${process.env.EMAIL_PASSWORD}`,
+                },
               });
               const mailOptions = {
                 from: 'metalink.noreply@gmail.com',
-                to: `${email}`,
-                subject: 'Metalink: Here\'s Your Link to Reset Your Password',
+                to: result.rows[0].email,
+                subject: "Metalink: Here's Your Link to Reset Your Password",
                 text:
                   'You are receiving this e-mail because you (or someone else) has requested a password reset.\n\n' +
                   'Please click on the following link, or paste the link into your browser to complete the process.\n\n' +
                   'You have 1 hour from the time this e-mail was sent to do so, then the link will expire.\n\n' +
                   `Here's the link: https://metalink.keith-tachibana.com/reset/${token}\n\n` +
                   'If you did not request this, please ignore this e-mail and your password will remain unchanged.\n\n' +
-                  'Thank you for using Metalink!\n'
+                  'Thank you for using Metalink!\n',
               };
               transporter.sendMail(mailOptions, (error, response) => {
                 if (error) {
                   console.error(error.message);
+                  throw new ClientError('Unable to send the password reset e-mail right now.', 502);
                 } else {
                   res.status(200).json({
-                    message: 'Password reset e-mail sent!'
+                    message: 'Password reset e-mail sent!',
                   });
                 }
               });
@@ -502,8 +561,9 @@ app.post('/api/email', (req, res, next) => {
 
 app.post('/api/logout', (req, res) => {
   const { userId } = req.session;
-  if (!userId) return res.status(400).json({ error: `No userId ${userId} in session` });
-  else {
+  if (!userId) {
+    throw new ClientError(`No userId ${userId} in session`, 400);
+  } else {
     req.session.destroy(err => {
       if (err) {
         console.error(err);
@@ -516,14 +576,14 @@ app.post('/api/logout', (req, res) => {
 app.put('/api/posts/:postId', (req, res, next) => {
   const { subject, content } = req.body;
   const { postId } = req.params;
-  if ((!parseInt(postId, 10)) || (parseInt(postId, 10) < 0)) {
+  if (!parseInt(postId, 10) || parseInt(postId, 10) < 0) {
     throw new ClientError('The postId must be a positive integer.', 400);
   }
   const values = [subject, content, postId];
   const sql = `
     UPDATE "posts"
-       SET "subject" = $1, "content" = $2, "dateUpdated" = default
-     WHERE "postId" = $3
+    SET "subject" = $1, "content" = $2, "dateUpdated" = default
+    WHERE "postId" = $3
     RETURNING *;
   `;
   db.query(sql, values)
@@ -537,23 +597,42 @@ app.put('/api/posts/:postId', (req, res, next) => {
     })
     .catch(err => {
       console.error(err);
-      res.status(500).json({
-        error: 'An unexpected error occurred.'
-      });
+      throw new ClientError('An unexpected error occurred.', 500);
     });
 });
 
 app.put('/api/profile/:userId', (req, res, next) => {
-  const { name, username, email, zipcode, phone, profileImage, genre1, genre2, genre3 } = req.body;
+  const {
+    name,
+    username,
+    email,
+    zipcode,
+    phone,
+    profileImage,
+    genre1,
+    genre2,
+    genre3,
+  } = req.body;
   const { userId } = req.params;
-  if ((!parseInt(userId, 10)) || (parseInt(userId) < 0)) {
+  if (!parseInt(userId, 10) || parseInt(userId) < 0) {
     throw new ClientError('The userId must be a positive integer.', 400);
   }
-  const values = [name, username, email, zipcode, phone, profileImage, genre1, genre2, genre3, parseInt(userId)];
+  const values = [
+    name,
+    username,
+    email,
+    zipcode,
+    phone,
+    profileImage,
+    genre1,
+    genre2,
+    genre3,
+    parseInt(userId),
+  ];
   const sql = `
     UPDATE "users"
-       SET "name" = $1, "username" = $2, "email" = $3, "zipcode" = $4, "phone" = $5, "profileImage" = $6, "genre1" = $7, "genre2" = $8, "genre3" = $9, "updatedAt" = default
-     WHERE "userId" = $10
+    SET "name" = $1, "username" = $2, "email" = $3, "zipcode" = $4, "phone" = $5, "profileImage" = $6, "genre1" = $7, "genre2" = $8, "genre3" = $9, "updatedAt" = default
+    WHERE "userId" = $10
     RETURNING *;
   `;
   db.query(sql, values)
@@ -565,7 +644,15 @@ app.put('/api/profile/:userId', (req, res, next) => {
         res.status(200).json(profile);
       }
     })
-    .catch(err => next(err));
+    .catch(err => {
+      if (err.code === '23505') {
+        res
+          .status(400)
+          .json({ error: 'duplicate', field: duplicateField(err) });
+      } else {
+        next(err);
+      }
+    });
 });
 
 app.put('/api/update', (req, res, next) => {
@@ -576,8 +663,8 @@ app.put('/api/update', (req, res, next) => {
     } else {
       const sql = `
         UPDATE "users"
-           SET "password" = $1, "resetPasswordToken" = NULL, "resetPasswordExpires" = NULL
-         WHERE "username" = $2
+        SET "password" = $1, "resetPasswordToken" = NULL, "resetPasswordExpires" = NULL
+        WHERE "username" = $2
         RETURNING *;
       `;
       const value = [hash, username];
@@ -585,14 +672,12 @@ app.put('/api/update', (req, res, next) => {
         db.query(sql, value)
           .then(result => {
             res.status(200).json({
-              message: 'Password successfully updated.'
+              message: 'Password successfully updated.',
             });
           })
           .catch(err => next(err));
       } else {
-        res.status(404).json({
-          message: 'That username was not found.'
-        });
+        throw new ClientError('Username not found.', 404);
       }
     }
   });
@@ -614,9 +699,7 @@ app.use((err, req, res, next) => {
     res.status(err.status).json({ error: err.message });
   } else {
     console.error(err);
-    res.status(500).json({
-      error: 'an unexpected error occurred'
-    });
+    throw new ClientError('An unexpected error occurred', 500);
   }
 });
 
@@ -641,7 +724,7 @@ function announce(announcement, extra = {}) {
     population: users.size,
     users: Array.from(users.keys()),
     announcement,
-    time: moment().format('h:mm:ss A')
+    time: moment().format('h:mm:ss A'),
   });
 }
 
@@ -673,14 +756,15 @@ io.on('connection', socket => {
     io.to('Metalink').emit('chat-message', {
       user: username,
       body: data.body,
-      time
+      time,
     });
     const sql = `
       INSERT INTO "chat" ("userId", "username", "message")
       VALUES ($1, $2, $3);
     `;
-    db.query(sql, [userId, username, data.body])
-      .catch(err => console.error(err));
+    db.query(sql, [userId, username, data.body]).catch(err =>
+      console.error(err)
+    );
   });
 
   socket.on('disconnect', () => {

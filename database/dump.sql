@@ -23,6 +23,7 @@ ALTER TABLE ONLY public.users DROP CONSTRAINT users_pkey;
 ALTER TABLE ONLY public.users DROP CONSTRAINT unique_username;
 ALTER TABLE ONLY public.users DROP CONSTRAINT unique_name;
 ALTER TABLE ONLY public.users DROP CONSTRAINT unique_email;
+DROP INDEX public.unique_email_lower;
 ALTER TABLE ONLY public.posts DROP CONSTRAINT posts_pkey;
 ALTER TABLE ONLY public.chat DROP CONSTRAINT chat_pkey;
 ALTER TABLE public.users ALTER COLUMN "userId" DROP DEFAULT;
@@ -292,6 +293,13 @@ ALTER TABLE ONLY public.posts
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT unique_email UNIQUE (email);
+
+
+--
+-- Name: unique_email_lower; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX unique_email_lower ON public.users USING btree (lower(email));
 
 
 --

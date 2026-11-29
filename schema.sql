@@ -21,6 +21,9 @@ CREATE TABLE "users" (
 	PRIMARY KEY ("userId")
 );
 
+-- E-mail addresses are unique regardless of capitalization.
+CREATE UNIQUE INDEX "unique_email_lower" ON "users" (LOWER("email"));
+
 CREATE TABLE "posts" (
 	"postId" SERIAL,
 	"userId" INTEGER,
