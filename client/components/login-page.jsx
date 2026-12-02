@@ -47,22 +47,18 @@ class LoginPage extends React.Component {
       body: JSON.stringify(request),
       headers
     })
-      .then(response => {
-        if (response.status === 200) {
-          return response.json();
-        } else if (response.status === 401) {
-          return response.json();
-        }
-      })
-      .then(result => {
-        if (result.message === 'You entered an incorrect password.') {
+      .then(response =>
+        response.json().then(result => ({ ok: response.ok, result }))
+      )
+      .then(({ ok, result }) => {
+        // Failed logins come back as { error: '...' } from the server's error
+        // handler; only a 200 carries the userId.
+        if (!ok) {
           this.setState(prevState => ({
-            incorrectPassword: true
+            incorrectPassword: result.error === 'You entered an incorrect password.',
+            wrongUsername: result.error === 'No user found with that username.'
           }));
-        } else if (result.message === 'No user found with that username.') {
-          this.setState(prevState => ({
-            wrongUsername: true
-          }));
+          if (result.error) console.error(result.error);
         } else {
           this.setState(prevState => ({
             incorrectPassword: false,

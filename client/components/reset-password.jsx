@@ -2,13 +2,17 @@ import React, { Component } from 'react';
 import { withRouter, Link } from 'react-router-dom';
 import axios from 'axios';
 
+const MIN_PASSWORD_LENGTH = 9;
+const INVALID_LINK_ERROR = 'The password reset link is invalid or has expired.';
+
 class ResetPassword extends Component {
   constructor(props) {
     super(props);
     this.state = {
       password: '',
       confirm: '',
-      error: false,
+      errorMessage: '',
+      linkInvalid: false,
       updated: false,
       loading: true,
       length: 0,
@@ -35,24 +39,30 @@ class ResetPassword extends Component {
         }
       })
       .then(response => {
-        if (response.data.message === 'The password reset link is valid.') {
-          this.setState({
-            username: response.data.username,
-            updated: false,
-            loading: false,
-            error: false
-          });
-        } else {
-          this.setState({
-            updated: false,
-            loading: false,
-            error: true
-          });
-        }
+        this.setState({
+          username: response.data.username,
+          updated: false,
+          loading: false,
+          linkInvalid: false
+        });
       })
       .catch(error => {
         console.error(error.message);
+        // A 400 means the token is unknown, already used, or expired.
+        const linkInvalid = Boolean(error.response && error.response.status === 400);
+        this.setState({
+          loading: false,
+          linkInvalid,
+          errorMessage: linkInvalid
+            ? ''
+            : 'Unable to check your password reset link right now. Please try again later.'
+        });
       });
+  }
+
+  isPasswordValid() {
+    const { length, hasCapital, hasDigit, hasSpecial, password, confirm } = this.state;
+    return length >= MIN_PASSWORD_LENGTH && hasCapital && hasDigit && hasSpecial && password === confirm;
   }
 
   handlePasswordChange(event) {
@@ -162,8 +172,8 @@ class ResetPassword extends Component {
   }
 
   alertPasswordLength() {
-    return (this.state.validating && this.state.length >= 0 && this.state.length < 8)
-      ? 'Your password must be at least 9 characters long.'
+    return (this.state.validating && this.state.length < MIN_PASSWORD_LENGTH)
+      ? `Your password must be at least ${MIN_PASSWORD_LENGTH} characters long.`
       : null;
   }
 
@@ -192,37 +202,46 @@ class ResetPassword extends Component {
   }
 
   renderIconPassword() {
-    return (this.state.length >= 8 && this.state.hasCapital && this.state.hasDigit && this.state.hasSpecial)
+    return (this.state.length >= MIN_PASSWORD_LENGTH && this.state.hasCapital && this.state.hasDigit && this.state.hasSpecial)
       ? 'fas fa-check fa-lg valid'
       : 'fas fa-times fa-lg invalid';
   }
 
   renderIconConfirm() {
-    return (this.state.length > 8 && this.state.passwordMatch === true)
+    return (this.state.length >= MIN_PASSWORD_LENGTH && this.state.passwordMatch === true)
       ? 'fas fa-check fa-lg valid'
       : 'fas fa-times fa-lg invalid';
   }
 
   updatePassword(event) {
     event.preventDefault();
+    if (!this.isPasswordValid()) {
+      this.setState({ validating: true });
+      return;
+    }
     axios
       .put('/api/update', {
-        username: this.state.username,
+        resetPasswordToken: this.props.match.params.token,
         password: this.state.password
       })
       .then(response => {
         if (response.data.message === 'Password successfully updated.') {
           this.setState({
             updated: true,
-            error: false
+            errorMessage: ''
           });
         }
       })
       .catch(error => {
         console.error(error.message);
+        const serverError = error.response && error.response.data && error.response.data.error;
         this.setState({
           updated: false,
-          error: true
+          // The link can expire (or be used in another tab) while the page is open.
+          linkInvalid: serverError === INVALID_LINK_ERROR,
+          errorMessage: serverError === INVALID_LINK_ERROR
+            ? ''
+            : serverError || 'An error occurred when attempting to reset your password. Please try again.'
         });
       });
   }
@@ -261,7 +280,15 @@ class ResetPassword extends Component {
           </div>
         </header>
         <main className="container-fluid mb-4">
-          <div className="row justify-content-center">
+          {this.state.linkInvalid && (
+            <div className="text-center">
+              <h6 className="text-danger">
+                This password reset link has expired or has already been used.
+              </h6>
+              <Link to="/email"><h6>Request a new password reset link</h6></Link>
+            </div>
+          )}
+          <div className={`row justify-content-center${this.state.linkInvalid ? ' d-none' : ''}`}>
             <div className="col-12 col-sm-10 col-md-8 col-lg-6 col-xl-5">
               <form>
                 <div className="form-row">
@@ -305,7 +332,7 @@ class ResetPassword extends Component {
             </div>
           </div>
           {this.state.updated && (<h6 className="text-center text-danger">Your password has been successfully reset, please try logging in again.</h6>)}
-          {this.state.error && (<h6 className="text-center text-danger">An error occured when attempting to reset your password. Please try again.</h6>)}
+          {this.state.errorMessage && (<h6 className="text-center text-danger">{this.state.errorMessage}</h6>)}
         </main>
         <footer>
           <div className="container-fluid justify-content-center d-flex">
@@ -316,7 +343,7 @@ class ResetPassword extends Component {
             </Link>
             <button
               className="btn btn-primary btn-sm ml-2"
-              disabled={(this.state.length === 0) ? 'disabled' : false}
+              disabled={(this.state.linkInvalid || this.state.updated || !this.isPasswordValid()) ? 'disabled' : false}
               name="submit"
               type="submit"
               onClick={this.updatePassword}>

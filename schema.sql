@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS "session";
 DROP TABLE IF EXISTS "chat";
 DROP TABLE IF EXISTS "posts";
 DROP TABLE IF EXISTS "users";
@@ -44,3 +45,13 @@ CREATE TABLE "chat" (
 	PRIMARY KEY ("chatId"),
 	CONSTRAINT "fk_userId_chat" FOREIGN KEY ("userId") REFERENCES "users" ("userId")
 );
+
+-- Login sessions, managed by connect-pg-simple (server/session-middleware.js).
+CREATE TABLE "session" (
+	"sid" VARCHAR NOT NULL COLLATE "default",
+	"sess" JSON NOT NULL,
+	"expire" TIMESTAMP(6) NOT NULL,
+	CONSTRAINT "session_pkey" PRIMARY KEY ("sid")
+);
+
+CREATE INDEX "IDX_session_expire" ON "session" ("expire");

@@ -215,7 +215,7 @@ class SignUp extends Component {
   }
 
   alertPasswordLength() {
-    return (this.state.length >= 0 && this.state.length < 8)
+    return (this.state.length < 9)
       ? 'Your password must be at least 9 characters long.'
       : null;
   }
@@ -287,7 +287,7 @@ class SignUp extends Component {
   }
 
   renderIconPassword() {
-    return (this.state.length >= 8 && this.state.hasCapital && this.state.hasDigit && this.state.hasSpecial)
+    return (this.state.length >= 9 && this.state.hasCapital && this.state.hasDigit && this.state.hasSpecial)
       ? 'fas fa-check fa-lg valid'
       : 'fas fa-times fa-lg invalid';
   }

@@ -34,6 +34,30 @@ function duplicateField(err) {
   return duplicateFieldByConstraint[err.constraint] || 'unknown';
 }
 
+// The same password rules the reset and sign-up pages show (the special
+// characters match their /[!@#$%^&*()]/ check). Returns the first rule the
+// password breaks, or null if it passes.
+const MIN_PASSWORD_LENGTH = 9;
+
+function passwordRequirementError(password) {
+  if (typeof password !== 'string' || !password) {
+    return 'A new password is required.';
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `Your password must be at least ${MIN_PASSWORD_LENGTH} characters long.`;
+  }
+  if (!/[A-Z]/.test(password)) {
+    return 'Your password must contain at least 1 capital letter.';
+  }
+  if (!/\d/.test(password)) {
+    return 'Your password must contain at least 1 digit.';
+  }
+  if (!/[!@#$%^&*()]/.test(password)) {
+    return 'Your password must contain at least 1 special character.';
+  }
+  return null;
+}
+
 app.use(cors());
 app.use(staticMiddleware);
 app.use(sessionMiddleware);
@@ -113,10 +137,7 @@ app.get('/api/profile/:userId', (req, res, next) => {
           genre3: profile[0].genre3,
         });
       })
-      .catch(err => {
-        console.error(err);
-        throw new ClientError('An unexpected error occurred.', 500);
-      });
+      .catch(err => next(err));
   }
 });
 
@@ -269,9 +290,11 @@ app.get('/api/discogs/:id', (req, res, next) => {
       err &&
       (err.statusCode === 429 || /too quickly/i.test(err.message || ''))
     ) {
-      throw new ClientError(
-        'Discogs is rate limiting us. Please wait a few seconds and try again.',
-        429
+      next(
+        new ClientError(
+          'Discogs is rate limiting us. Please wait a few seconds and try again.',
+          429
+        )
       );
     } else {
       next(err);
@@ -304,7 +327,7 @@ app.get('/api/videos/:term', (req, res, next) => {
     .then(results => res.status(200).json(results))
     .catch(err => {
       console.error(err);
-      throw new ClientError('Unable to fetch videos from YouTube right now. Please try again later.', 502);
+      next(new ClientError('Unable to fetch videos from YouTube right now. Please try again later.', 502));
     });
 });
 
@@ -365,10 +388,7 @@ app.post('/api/posts', (req, res, next) => {
     .then(response => {
       res.status(201).json(response.rows);
     })
-    .catch(err => {
-      console.error(err);
-      throw new ClientError('Internal service error', 500);
-    });
+    .catch(err => next(err));
 });
 
 app.post(
@@ -453,40 +473,26 @@ app.post('/api/signup', (req, res, next) => {
 app.post('/api/login', (req, res, next) => {
   const { username, password } = req.body;
   const sql = `
-    SELECT "password"
+    SELECT "userId", "password"
     FROM "users"
     WHERE "username" = $1;
   `;
-  const idSQL = `
-    SELECT "userId"
-    FROM "users"
-    WHERE "username" = $1;
-  `;
-  const value = [username];
-  db.query(sql, value)
+  // Kept as one promise chain (bcrypt.compare's promise form) so every
+  // ClientError thrown here reaches next(); a throw inside a plain callback
+  // would escape Express and crash the server.
+  db.query(sql, [username])
     .then(result => {
       if (result.rows.length === 0) {
         throw new ClientError('No user found with that username.', 401);
-      } else {
-        bcrypt.compare(password, result.rows[0].password, (err, compare) => {
-          if (err) {
-            throw new ClientError('An error occurred during password comparison.', 500);
-          } else if (!compare) {
-            throw new ClientError('You entered an incorrect password.', 401);
-          } else {
-            db.query(idSQL, value)
-              .then(idResult => {
-                if (idResult.rows.length === 0) {
-                  throw new ClientError('No user found with that userId', 401);
-                } else {
-                  req.session.userId = idResult.rows[0].userId;
-                  res.status(200).json(idResult.rows[0].userId);
-                }
-              })
-              .catch(err => next(err));
-          }
-        });
       }
+      const { userId, password: hash } = result.rows[0];
+      return bcrypt.compare(password, hash).then(matches => {
+        if (!matches) {
+          throw new ClientError('You entered an incorrect password.', 401);
+        }
+        req.session.userId = userId;
+        res.status(200).json(userId);
+      });
     })
     .catch(err => next(err));
 });
@@ -544,7 +550,9 @@ app.post('/api/email', (req, res, next) => {
               transporter.sendMail(mailOptions, (error, response) => {
                 if (error) {
                   console.error(error.message);
-                  throw new ClientError('Unable to send the password reset e-mail right now.', 502);
+                  // Pass to the error middleware: a throw inside this async
+                  // callback would escape Express and crash the server.
+                  next(new ClientError('Unable to send the password reset e-mail right now.', 502));
                 } else {
                   res.status(200).json({
                     message: 'Password reset e-mail sent!',
@@ -595,10 +603,7 @@ app.put('/api/posts/:postId', (req, res, next) => {
         res.status(200).json(post);
       }
     })
-    .catch(err => {
-      console.error(err);
-      throw new ClientError('An unexpected error occurred.', 500);
-    });
+    .catch(err => next(err));
 });
 
 app.put('/api/profile/:userId', (req, res, next) => {
@@ -655,32 +660,36 @@ app.put('/api/profile/:userId', (req, res, next) => {
     });
 });
 
+// Completes a password reset. The account is identified only by the e-mailed
+// reset token, never by a client-supplied username, and the token must still
+// be unexpired. The same UPDATE clears the token, so each link works once.
 app.put('/api/update', (req, res, next) => {
-  const { username, password } = req.body;
-  bcrypt.hash(password, 12, (err, hash) => {
-    if (err) {
-      console.error(err.message);
-    } else {
-      const sql = `
-        UPDATE "users"
-        SET "password" = $1, "resetPasswordToken" = NULL, "resetPasswordExpires" = NULL
-        WHERE "username" = $2
-        RETURNING *;
-      `;
-      const value = [hash, username];
-      if (username !== null) {
-        db.query(sql, value)
-          .then(result => {
-            res.status(200).json({
-              message: 'Password successfully updated.',
-            });
-          })
-          .catch(err => next(err));
-      } else {
-        throw new ClientError('Username not found.', 404);
+  const { resetPasswordToken, password } = req.body;
+  if (typeof resetPasswordToken !== 'string' || !resetPasswordToken) {
+    throw new ClientError('The password reset link is invalid or has expired.', 400);
+  }
+  const passwordError = passwordRequirementError(password);
+  if (passwordError) {
+    throw new ClientError(passwordError, 400);
+  }
+  const sql = `
+    UPDATE "users"
+    SET "password" = $1, "resetPasswordToken" = NULL, "resetPasswordExpires" = NULL
+    WHERE "resetPasswordToken" = $2
+    AND TO_TIMESTAMP("resetPasswordExpires", 'YYYY-MM-DD HH24:MI:SS') > NOW()
+    RETURNING "userId";
+  `;
+  bcrypt.hash(password, 12)
+    .then(hash => db.query(sql, [hash, resetPasswordToken]))
+    .then(result => {
+      if (result.rows.length === 0) {
+        throw new ClientError('The password reset link is invalid or has expired.', 400);
       }
-    }
-  });
+      res.status(200).json({
+        message: 'Password successfully updated.',
+      });
+    })
+    .catch(err => next(err));
 });
 
 app.use('/api', (req, res, next) => {
@@ -699,7 +708,9 @@ app.use((err, req, res, next) => {
     res.status(err.status).json({ error: err.message });
   } else {
     console.error(err);
-    throw new ClientError('An unexpected error occurred', 500);
+    // Respond directly: throwing here hands a non-Error object to Express's
+    // final handler, which only logs "[object Object]".
+    res.status(500).json({ error: 'An unexpected error occurred' });
   }
 });
 
