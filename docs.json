@@ -5,11 +5,6 @@
     "primary": "#16A34A"
   },
   "navigation": {
-    "groups": [
-      {
-        "group": "Guide",
-        "pages": ["index"]
-      }
-    ]
+    "groups": []
   }
 }
