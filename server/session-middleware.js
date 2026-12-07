@@ -11,7 +11,7 @@ const sessionMiddleware = expressSession({
   cookie: {
     sameSite: true,
     httpOnly: process.env.NODE_ENV === 'production',
-    maxAge: parseInt(process.env.SESSION_EXPIRY, 10)
+    maxAge: parseInt(process.env.SESSION_EXPIRY, 10),
   },
   resave: false,
   rolling: true,
@@ -19,10 +19,10 @@ const sessionMiddleware = expressSession({
     pool: db,
     tableName: 'session',
     createTableIfMissing: true,
-    ttl: 28800
+    ttl: 28800,
   }),
   saveUninitialized: false,
-  secret: process.env.SESSION_SECRET
+  secret: process.env.SESSION_SECRET,
 });
 
 module.exports = sessionMiddleware;

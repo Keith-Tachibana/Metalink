@@ -247,13 +247,15 @@ class EditProfile extends Component {
           <div className="container-fluid">
             <form onSubmit={this.handleSubmit}>
               <div className="row">
-                <div className="col-5">
+                <div className="col-3">
                   <label htmlFor="genre1">
-                    1<sup>st</sup> Favorite Genre
+                    <span>
+                      1<sup>st</sup> Favorite Genre
+                    </span>{' '}
                     <select
                       name="genre1"
                       id="genre1"
-                      className="profile-select ml-2 mr-5"
+                      className="profile-select"
                       value={this.state.genre1}
                       onChange={this.handleChange}
                     >
@@ -268,13 +270,15 @@ class EditProfile extends Component {
                 </div>
               </div>
               <div className="row">
-                <div className="col-5">
+                <div className="col-3">
                   <label htmlFor="genre2">
-                    2<sup>nd</sup> Favorite Genre
+                    <span>
+                      2<sup>nd</sup> Favorite Genre
+                    </span>{' '}
                     <select
                       name="genre2"
                       id="genre2"
-                      className="profile-select ml-2 mr-5"
+                      className="profile-select"
                       value={this.state.genre2}
                       onChange={this.handleChange}
                     >
@@ -289,13 +293,15 @@ class EditProfile extends Component {
                 </div>
               </div>
               <div className="row">
-                <div className="col-5">
+                <div className="col-3">
                   <label htmlFor="genre3">
-                    3<sup>rd</sup> Favorite Genre
+                    <span>
+                      3<sup>rd</sup> Favorite Genre
+                    </span>{' '}
                     <select
                       name="genre3"
                       id="genre3"
-                      className="profile-select ml-2"
+                      className="profile-select"
                       value={this.state.genre3}
                       onChange={this.handleChange}
                     >
@@ -311,89 +317,95 @@ class EditProfile extends Component {
               </div>
             </form>
             <br />
-            <h5>Reset Password</h5>
-            <Link to="/email">Click here</Link>
-            <div className="col-6">
-              <form
-                onSubmit={this.handleSubmit}
-                className="form-container mt-2"
-              >
-                <div className="form-group">
-                  <label htmlFor="name">
-                    Name
-                    <input
-                      type="text"
-                      name="name"
-                      id="name"
-                      value={this.state.name}
-                      onChange={this.handleChange}
-                      className="form-control profile-input"
-                    />
-                  </label>
+            <div className="container-fluid">
+              <div className="row">
+                <div className="col-6">
+                  <h5>Reset Password</h5>
+                  <Link to="/email">Click here</Link>
                 </div>
-                <div className="form-group">
-                  <label htmlFor="username">
-                    Username
-                    <input
-                      type="text"
-                      name="username"
-                      id="username"
-                      value={this.state.username}
-                      onChange={this.handleChange}
-                      className="form-control profile-input"
-                    />
-                  </label>
+                <div className="col-6">
+                  <form
+                    onSubmit={this.handleSubmit}
+                    className="form-container mt-2"
+                  >
+                    <div className="form-group">
+                      <label htmlFor="name">
+                        Name
+                        <input
+                          type="text"
+                          name="name"
+                          id="name"
+                          value={this.state.name}
+                          onChange={this.handleChange}
+                          className="form-control profile-input"
+                        />
+                      </label>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="username">
+                        Username
+                        <input
+                          type="text"
+                          name="username"
+                          id="username"
+                          value={this.state.username}
+                          onChange={this.handleChange}
+                          className="form-control profile-input"
+                        />
+                      </label>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="email">
+                        E-mail Address
+                        <input
+                          type="email"
+                          name="email"
+                          id="email"
+                          value={this.state.email}
+                          onChange={this.handleChange}
+                          className="form-control profile-input"
+                        />
+                      </label>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="zipcode">
+                        Zipcode
+                        <input
+                          type="text"
+                          name="zipcode"
+                          id="zipcode"
+                          inputMode="numeric"
+                          pattern="^\d{5}$"
+                          value={this.state.zipcode}
+                          onChange={this.handleChange}
+                          className="form-control profile-input"
+                        />
+                      </label>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="phone">
+                        Phone Number
+                        <input
+                          type="tel"
+                          name="phone"
+                          id="phone"
+                          value={this.state.phone}
+                          onChange={this.handleChange}
+                          className="form-control profile-input"
+                        />
+                      </label>
+                    </div>
+                    {this.renderButton()}
+                    <button
+                      name="cancel"
+                      onClick={this.handleReset}
+                      className="btn btn-danger btn-sm"
+                    >
+                      Cancel
+                    </button>
+                  </form>
                 </div>
-                <div className="form-group">
-                  <label htmlFor="email">
-                    E-mail Address
-                    <input
-                      type="email"
-                      name="email"
-                      id="email"
-                      value={this.state.email}
-                      onChange={this.handleChange}
-                      className="form-control profile-input"
-                    />
-                  </label>
-                </div>
-                <div className="form-group">
-                  <label htmlFor="zipcode">
-                    Zipcode
-                    <input
-                      type="text"
-                      name="zipcode"
-                      id="zipcode"
-                      inputMode="numeric"
-                      pattern="^\d{5}$"
-                      value={this.state.zipcode}
-                      onChange={this.handleChange}
-                      className="form-control profile-input"
-                    />
-                  </label>
-                </div>
-                <div className="form-group">
-                  <label htmlFor="phone">
-                    Phone Number
-                    <input
-                      type="tel"
-                      name="phone"
-                      id="phone"
-                      value={this.state.phone}
-                      onChange={this.handleChange}
-                      className="form-control profile-input"
-                    />
-                  </label>
-                </div>
-                {this.renderButton()}
-                <button
-                  name="cancel"
-                  onClick={this.handleReset}
-                  className="btn btn-danger btn-sm"
-                >
-                  Cancel
-                </button>
-              </form>
+              </div>
             </div>
           </div>
         </main>

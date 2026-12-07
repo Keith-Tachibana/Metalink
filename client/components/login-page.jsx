@@ -9,7 +9,7 @@ class LoginPage extends React.Component {
       password: '',
       isEmpty: false,
       wrongUsername: false,
-      incorrectPassword: false
+      incorrectPassword: false,
     };
     this.handleChange = this.handleChange.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
@@ -18,7 +18,7 @@ class LoginPage extends React.Component {
   handleChange(event) {
     const { name, value } = event.target;
     this.setState({
-      [name]: value
+      [name]: value,
     });
   }
 
@@ -27,15 +27,15 @@ class LoginPage extends React.Component {
     const { username, password } = this.state;
     const { history, getProfile } = this.props;
     if (username === '' || password === '') {
-      this.setState(prevState => {
+      this.setState((prevState) => {
         return {
-          isEmpty: true
+          isEmpty: true,
         };
       });
     } else {
-      this.setState(prevState => {
+      this.setState((prevState) => {
         return {
-          isEmpty: false
+          isEmpty: false,
         };
       });
     }
@@ -45,34 +45,31 @@ class LoginPage extends React.Component {
     fetch('/api/login', {
       method: 'POST',
       body: JSON.stringify(request),
-      headers
+      headers,
     })
-      .then(response => {
-        if (response.status === 200) {
-          return response.json();
-        } else if (response.status === 401) {
-          return response.json();
-        }
-      })
-      .then(result => {
-        if (result.message === 'You entered an incorrect password.') {
-          this.setState(prevState => ({
-            incorrectPassword: true
+      .then((response) =>
+        response.json().then((result) => ({ ok: response.ok, result }))
+      )
+      .then(({ ok, result }) => {
+        // Failed logins come back as { error: '...' } from the server's error
+        // handler; only a 200 carries the userId.
+        if (!ok) {
+          this.setState((prevState) => ({
+            incorrectPassword:
+              result.error === 'You entered an incorrect password.',
+            wrongUsername: result.error === 'No user found with that username.',
           }));
-        } else if (result.message === 'No user found with that username.') {
-          this.setState(prevState => ({
-            wrongUsername: true
-          }));
+          if (result.error) console.error(result.error);
         } else {
-          this.setState(prevState => ({
+          this.setState((prevState) => ({
             incorrectPassword: false,
-            wrongUsername: false
+            wrongUsername: false,
           }));
           getProfile(result);
           history.push(`/home/${result}`);
         }
       })
-      .catch(err => console.error(err.message));
+      .catch((err) => console.error(err.message));
   }
 
   render() {
@@ -84,7 +81,11 @@ class LoginPage extends React.Component {
               <picture>
                 <source srcSet="/images/login.webp" type="image/webp" />
                 <source srcSet="/images/login.png" type="image/png" />
-                <img src="/images/login.png" alt="Pentagram" className="mb-3 login-heading" />
+                <img
+                  src="/images/login.png"
+                  alt="Pentagram"
+                  className="mb-3 login-heading"
+                />
               </picture>
               <h1 className="text-center mt-4 mb-4">Welcome to Metalink</h1>
               <h4 className="text-center">Your link to all things metal!</h4>
@@ -101,13 +102,16 @@ class LoginPage extends React.Component {
                 name="username"
                 className="form-control"
                 onChange={this.handleChange}
-                value={this.state.username} />
+                value={this.state.username}
+              />
               <div className="mb-4 pb-4">
-                {
-                  this.state.wrongUsername
-                    ? <p className="text-danger text-center mb-0 pb-0">No user found with that username.</p>
-                    : ''
-                }
+                {this.state.wrongUsername ? (
+                  <p className="text-danger text-center mb-0 pb-0">
+                    No user found with that username.
+                  </p>
+                ) : (
+                  ''
+                )}
               </div>
             </div>
           </div>
@@ -120,13 +124,16 @@ class LoginPage extends React.Component {
                 name="password"
                 className="form-control"
                 onChange={this.handleChange}
-                value={this.state.password} />
+                value={this.state.password}
+              />
               <div className="mb-4 pb-4">
-                {
-                  this.state.incorrectPassword
-                    ? <p className="text-danger text-center mb-0 pb-0">You entered an incorrect password.</p>
-                    : ''
-                }
+                {this.state.incorrectPassword ? (
+                  <p className="text-danger text-center mb-0 pb-0">
+                    You entered an incorrect password.
+                  </p>
+                ) : (
+                  ''
+                )}
               </div>
             </div>
           </div>
@@ -136,15 +143,20 @@ class LoginPage extends React.Component {
                 type="submit"
                 name="submit"
                 onClick={this.handleSubmit}
-                className="btn btn-primary mt-4">
+                className="btn btn-primary mt-4"
+              >
                 Sign In
               </button>
             </div>
           </div>
         </form>
         <footer>
-          <Link className="mt-5 pt-5 text-center" to="/signup"><h6>Sign up for an account here</h6></Link>
-          <Link className="text-center" to="/email"><h6>Reset your password here</h6></Link>
+          <Link className="mt-5 pt-5 text-center" to="/signup">
+            <h6>Sign up for an account here</h6>
+          </Link>
+          <Link className="text-center" to="/email">
+            <h6>Reset your password here</h6>
+          </Link>
         </footer>
       </React.Fragment>
     );
