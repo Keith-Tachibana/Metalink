@@ -1,9 +1,12 @@
-const path = require('path');
 const expressSession = require('express-session');
-const sessonFileStore = require('session-file-store');
+const connectPgSimple = require('connect-pg-simple');
+const db = require('./database');
 
-const FileStore = sessonFileStore(expressSession);
+const PgStore = connectPgSimple(expressSession);
 
+// Sessions live in the "session" table in Postgres (see schema.sql), sharing
+// the app's connection pool. The table is created on startup if it is missing,
+// and expired sessions are pruned automatically.
 const sessionMiddleware = expressSession({
   cookie: {
     sameSite: true,
@@ -12,10 +15,11 @@ const sessionMiddleware = expressSession({
   },
   resave: false,
   rolling: true,
-  store: new FileStore({
-    retries: 0,
-    ttl: 28800,
-    path: path.join(__dirname, 'sessions/')
+  store: new PgStore({
+    pool: db,
+    tableName: 'session',
+    createTableIfMissing: true,
+    ttl: 28800
   }),
   saveUninitialized: false,
   secret: process.env.SESSION_SECRET

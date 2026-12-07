@@ -17,8 +17,7 @@
       "server/"
     ],
     "ignore": [
-      "server/public/",
-      "server/sessions/"
+      "server/public/"
     ]
   },
   "husky": {
@@ -91,6 +90,7 @@
     "axios": "^0.21.1",
     "bcrypt": "^5.0.1",
     "chokidar": "3.5.1",
+    "connect-pg-simple": "^10.0.0",
     "cors": "^2.8.5",
     "disconnect": "^1.2.2",
     "dotenv": "^9.0.2",
@@ -100,13 +100,12 @@
     "moment": "^2.29.1",
     "multer": "1.4.2",
     "node-fetch": "^2.6.1",
-    "node-mailer": "0.1.1",
+    "nodemailer": "^10.6.2",
     "pg": "^8.6.0",
     "react": "^16.8.6",
     "react-dom": "^16.8.6",
     "react-router-dom": "^5.2.0",
     "react-scroll-to-bottom": "^4.1.1",
-    "session-file-store": "^1.5.0",
     "socket.io": "^4.1.1",
     "socket.io-client": "^4.1.1",
     "uuid": "^8.3.2",
