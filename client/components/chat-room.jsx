@@ -85,7 +85,7 @@ export default function ChatRoom({ profile }) {
               <div className="card-body" style={{ color: '#FFF' }}>
                 <div className="card-title">Number of people in chat room: {userCount}</div>
                 <hr style={{ backgroundColor: '#FFF' }} />
-                <div id="messages" className="overflow-auto chat-container">
+                <div id="messages" className="chat-container">
                   <ul ref={listRef} style={{ listStyleType: 'none' }}>
                     {messages.map((message, idx) => (
                       <li key={idx}>

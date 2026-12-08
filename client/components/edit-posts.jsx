@@ -75,7 +75,7 @@ class EditPosts extends Component {
         </header>
         <main className="container-fluid mb-4">
           <div className="row justify-content-center">
-            <div className="col-11 col-md-10 col-lg-8" style={{ height: '224px', overflow: 'auto' }}>
+            <div className="col-11 col-md-10 col-lg-8" style={{ height: '224px', overflowX: 'hidden', overflowY: 'auto' }}>
               <div className="list-group">
                 {postCard}
               </div>

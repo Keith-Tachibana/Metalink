@@ -18,7 +18,7 @@ const VideoDetail = ({ video }) => {
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen></iframe>
       </div>
-      <div className="details mb-2" style={{ height: '135px', overflow: 'auto' }}>
+      <div className="details mb-2" style={{ height: '135px', overflowX: 'hidden', overflowY: 'auto' }}>
         <div className="text-center"><u><em>{video.title}</em></u></div>
         <div>{video.description}</div>
       </div>

@@ -78,7 +78,7 @@ class SearchPage extends Component {
   render() {
     const { band, discogs, message } = this.state;
     const card = band && band.band
-      ? (<div className="card band-card" style={{ overflow: 'auto' }} >
+      ? (<div className="card band-card" style={{ overflowX: 'hidden', overflowY: 'auto' }} >
         <img
           src={band.image || '/images/placeholder.png'}
           alt={band.band}

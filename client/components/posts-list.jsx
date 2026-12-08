@@ -44,8 +44,8 @@ class PostsList extends React.Component {
       );
     });
     return (
-      <div className="mb-4 posts-container overflow-auto" >
-        <div className="row d-flex justify-content-center">
+      <div className="mb-4 posts-container" >
+        <div className="row mx-0 d-flex justify-content-center">
           {posts}
         </div>
       </div>

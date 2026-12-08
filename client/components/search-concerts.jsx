@@ -201,7 +201,7 @@ export default class SearchConcerts extends Component {
           </div>
         </main>
         <div id="map" className="concert-map mx-auto mb-2"></div>
-        <div className="concertsearch-table table-responsive overflow-auto mx-auto mb-5">
+        <div className="concertsearch-table mx-auto mb-5">
           {this.state.message
             ? <h3 className="text-center">{this.state.message}</h3>
             : <table className="table table-sm table-dark table-striped">

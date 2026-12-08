@@ -133,7 +133,7 @@ class AboutPage extends Component {
             <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
               <div className="carousel" style={{ width: '450px', margin: 'auto' }}>
                 <i className="previous fas fa-chevron-left" onClick={this.handlePrevious}></i>
-                <div className="card bg-dark" style={{ overflow: 'auto' }}>
+                <div className="card bg-dark" style={{ overflowX: 'hidden', overflowY: 'auto' }}>
                   <picture>
                     <source srcSet={images[this.state.imageIndex].src} type="image/webp" />
                     <source srcSet={images[this.state.imageIndex].altsrc} type="image/png" />

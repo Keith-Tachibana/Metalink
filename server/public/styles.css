@@ -2,10 +2,35 @@
   box-sizing: border-box;
 }
 
+/*
+ * No horizontal scrolling anywhere in the app. `hidden` on <html> is passed to
+ * the viewport, and `clip` on <body> does not make body a scroll container, so
+ * the sticky logo bar (.bg-container) keeps working.
+ */
+html {
+  overflow-x: hidden;
+}
+
 body {
   font-family: 'Metal Mania', cursive;
   background-color: #000;
   color: #fff;
+  max-width: 100%;
+  overflow-x: clip;
+  /* Long unbroken words, URLs and e-mails wrap instead of widening the page */
+  overflow-wrap: break-word;
+}
+
+img,
+iframe,
+video,
+table {
+  max-width: 100%;
+}
+
+/* Google Maps lays out its own tiles and controls; let them keep their size */
+.concert-map img {
+  max-width: none;
 }
 
 input[type='file'] {
@@ -50,12 +75,14 @@ footer div span {
 
 .login-form {
   width: 40vw;
+  max-width: 100%;
 }
 
 .image-container {
   border: 1px solid #fff;
   height: 200px;
   width: 200px;
+  max-width: 100%;
 }
 
 .profile-image {
@@ -66,6 +93,7 @@ footer div span {
 
 .profile-select {
   width: 125px;
+  max-width: 100%;
   background-color: #000;
   color: #fff;
   font-size: 0.7rem;
@@ -83,12 +111,15 @@ footer div span {
   margin: 0 auto;
   margin-bottom: 4rem;
   padding-left: 5rem;
+  /* Absorbs the -15px right margin of the Bootstrap .row elements inside */
+  padding-right: 15px;
   min-height: 100%;
 }
 
 .signup-genre {
   height: 30px;
   width: 215px;
+  max-width: 100%;
 }
 
 .asterisk {
@@ -229,6 +260,11 @@ footer div span {
   max-width: 64px;
 }
 
+/* Let long video titles wrap instead of pushing the list past its column */
+.media-body {
+  min-width: 0;
+}
+
 .video-detail .details {
   margin-top: 10px;
   padding: 10px;
@@ -268,8 +304,9 @@ footer div span {
   text-decoration: underline;
 }
 
+/* 100% rather than 100vw: 100vw includes the vertical scrollbar's width */
 .nav-container {
-  width: 100vw;
+  width: 100%;
   background-color: rgba(0, 0, 0, 1);
 }
 
@@ -291,11 +328,17 @@ footer div span {
 
 .concertsearch-form {
   width: 500px;
+  max-width: 100%;
 }
 
 .concertsearch-table {
   width: 500px;
+  max-width: 100%;
   height: 450px;
+}
+
+.concertsearch-table td {
+  word-break: break-word;
 }
 
 .concert-map {
@@ -325,6 +368,7 @@ footer div span {
 
 .band-card {
   height: 600px;
+  max-width: 100%;
   border: 1px solid;
 }
 
@@ -333,20 +377,32 @@ footer div span {
   min-height: 100%;
 }
 
+/* Scrollable panels scroll vertically only */
+.videoresult-container,
+.chat-container,
+.concertsearch-table {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .carousel {
   display: flex;
   text-align: center;
   border: 2px solid #000;
   min-height: 100%;
+  max-width: 100%;
+}
+
+.carousel .card {
+  min-width: 0;
 }
 
 .dot {
   font-size: 1rem;
   cursor: pointer;
   padding-top: 15px;
-  position: relative;
-  left: 50%;
-  transform: translate(-50%);
+  width: 100%;
+  text-align: center;
 }
 
 .previous {
@@ -471,7 +527,8 @@ footer div span {
   }
   .concertsearch-table {
     height: 700px;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
   .band-card {
     width: 500px;
