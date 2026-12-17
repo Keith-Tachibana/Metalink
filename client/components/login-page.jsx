@@ -93,7 +93,7 @@ class LoginPage extends React.Component {
           </div>
         </header>
         <form className="mx-auto login-form">
-          <div className="form-row" style={{ height: '87px' }}>
+          <div className="form-row">
             <div className="form-group col-12">
               <label htmlFor="username">Username</label>
               <input
@@ -104,18 +104,14 @@ class LoginPage extends React.Component {
                 onChange={this.handleChange}
                 value={this.state.username}
               />
-              <div className="mb-4 pb-4">
-                {this.state.wrongUsername ? (
-                  <p className="text-danger text-center mb-0 pb-0">
-                    No user found with that username.
-                  </p>
-                ) : (
-                  ''
-                )}
-              </div>
+              {this.state.wrongUsername && (
+                <p className="text-danger text-center mt-1 mb-0">
+                  No user found with that username.
+                </p>
+              )}
             </div>
           </div>
-          <div className="form-row" style={{ height: '75px' }}>
+          <div className="form-row">
             <div className="form-group col-12">
               <label htmlFor="password">Password</label>
               <input
@@ -126,15 +122,11 @@ class LoginPage extends React.Component {
                 onChange={this.handleChange}
                 value={this.state.password}
               />
-              <div className="mb-4 pb-4">
-                {this.state.incorrectPassword ? (
-                  <p className="text-danger text-center mb-0 pb-0">
-                    You entered an incorrect password.
-                  </p>
-                ) : (
-                  ''
-                )}
-              </div>
+              {this.state.incorrectPassword && (
+                <p className="text-danger text-center mt-1 mb-0">
+                  You entered an incorrect password.
+                </p>
+              )}
             </div>
           </div>
           <div className="form-row text-center">
