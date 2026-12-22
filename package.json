@@ -6,21 +6,13 @@
   "scripts": {
     "prepare": "husky install",
     "dev": "bun run --parallel 'dev:*'",
-    "dev:client": "webpack serve",
-    "dev:server": "nodemon server/index.js",
+    "dev:client": "bun build --target browser --development --sourcemap --outdir server/public --entry-naming=main.bundle.[ext] --entrypoints client/ --watch",
+    "dev:server": "bun run --watch server/index.js",
     "db:import": "bun --env-file=.env run db:import:raw",
     "db:import:raw": "psql $DATABASE_URL < database/dump.sql",
     "db:export": "pg_dump -c -C -O metalink > database/dump.sql",
-    "build": "webpack --mode=production",
-    "start": "NODE_ENV=production node server/index.js"
-  },
-  "nodemonConfig": {
-    "watch": [
-      "server/"
-    ],
-    "ignore": [
-      "server/public/"
-    ]
+    "build": "bun build --target browser --splitting --minify --sourcemap --outdir server/public --entry-naming=main.bundle.[ext] --entrypoints client/",
+    "start": "NODE_ENV=production bun run server/index.js"
   },
   "lint-staged": {
     "*.{js,jsx}": [
@@ -109,9 +101,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.14.2",
-    "@babel/plugin-transform-react-jsx": "^7.13.12",
     "babel-eslint": "^10.1.0",
-    "babel-loader": "^8.2.2",
     "editorconfig": "^4.0.0",
     "eslint": "^7.26.0",
     "eslint-config-prettier": "^10.2.0",
@@ -122,11 +112,7 @@
     "eslint-plugin-react": "^7.23.2",
     "husky": "^6.0.0",
     "lint-staged": "^11.0.0",
-    "nodemon": "^2.0.7",
-    "prettier": "^3.10.1",
-    "webpack": "^4.42.0",
-    "webpack-cli": "^4.7.0",
-    "webpack-dev-server": "^3.11.2"
+    "prettier": "^3.10.1"
   },
   "repository": {
     "type": "git",

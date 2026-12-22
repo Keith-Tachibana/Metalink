@@ -6,11 +6,10 @@ A mobile-first, full-stack, web application for lovers of metal music that aims 
 |            **Dependency**          | **Version** |
 |------------------------------------|------------:|
 | @Babel/Core                        |   7.8.0     |
-| @Babel/Plugin-Transform-React-JSX  |   7.8.0     |
 | Axios                              |   0.19.2    |
-| Babel-Loader                       |   8.0.6     |
 | Bcrypt                             |   4.0.1     |
 | Bootstrap                          |   4.4.1     |
+| Bun                                |   1.5.0     |
 | CORS                               |   2.8.5     |
 | Disconnect                         |   1.2.1     |
 | Dotenv                             |   8.2.0     |
@@ -30,8 +29,6 @@ A mobile-first, full-stack, web application for lovers of metal music that aims 
 | React-Router-DOM                   |   5.1.2     |
 | Session-File-Store                 |   1.3.1     |
 | Socket.io                          |   2.3.0     |
-| Webpack                            |   4.41.5    |
-| Webpack-CLI                        |   3.3.10    |
 | YouTube-API-Search                 |   0.0.5     |
 ## Live Demo
 Try the application live [on my portfolio website](https://metalink.keith-tachibana.com/)
@@ -122,7 +119,7 @@ _*_ [Wireframe available here](https://github.com/Keith-Tachibana/Metalink/wiki)
   ```shell
   sudo service nginx start
   ```
-10. Transpile React components using Webpack
+10. Bundle React components using Bun
   ```shell
   bun run build
   ```
