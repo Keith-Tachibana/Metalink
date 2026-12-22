@@ -59,8 +59,8 @@ _*_ [Wireframe available here](https://github.com/Keith-Tachibana/Metalink/wiki)
 |  **Requirement**  |   **Version**    |
 |-------------------|-----------------:|
 | Nginx             | 1.10 or higher   |
+| Bun               | 1.5 or higher    |
 | Node              | 10 or higher     |
-| NPM               | 6 or higher      |
 | PM2               | 4 or higher      |
 | PostgreSQL        | 10 or higher     |
 | Ubuntu Server     | 18.04 LTS        |
@@ -73,9 +73,9 @@ _*_ [Wireframe available here](https://github.com/Keith-Tachibana/Metalink/wiki)
   ```shell
   cd Metalink/
   ```
-3. Install all dependencies with NPM
+3. Install all dependencies with Bun
   ```shell
-  npm install
+  bun install
   ```
 4. Start PostgreSQL server
   ```shell
@@ -85,16 +85,21 @@ _*_ [Wireframe available here](https://github.com/Keith-Tachibana/Metalink/wiki)
   ```shell
   createdb metalink
   ```
-6. Import the schema and dummy data
+6. Make a copy of the .env.example file, update it with your PostgreSQL credentials, and add your API keys to it
   ```shell
-  npm run db:import
+  cp .env.example .env
   ```
-7. Edit your nginx default site configuration to reverse proxy the Express.js server
+- 6a. You'll need API keys for the following: [Discogs](https://www.discogs.com/developers), [TicketMaster](https://developer.ticketmaster.com/products-and-docs/apis/getting-started/), and [YouTube](https://developers.google.com/youtube/v3/getting-started)
+7. Import the schema and dummy data
+  ```shell
+  bun run db:import
+  ```
+8. Edit your nginx default site configuration to reverse proxy the Express.js server
   ```shell
   cd /etc/nginx/sites-available
   sudo nano default
   ```
-   - 7a. In the "server" code block, add this underneath the first location definition:
+   - 8a. In the "server" code block, add this underneath the first location definition:
   ```shell
   location /api {
     proxy_pass http://127.0.0.1:3001;
@@ -108,26 +113,21 @@ _*_ [Wireframe available here](https://github.com/Keith-Tachibana/Metalink/wiki)
     proxy_set_header Host $host;
   }
   ```
-   - 7b. Save your changes (`Ctrl + O`) and exit (`Ctrl + X`)
-   - 7c. Link your default site to the sites-enabled directory (if not already done):
+   - 8b. Save your changes (`Ctrl + O`) and exit (`Ctrl + X`)
+   - 8c. Link your default site to the sites-enabled directory (if not already done):
   ```shell
   sudo ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default
   ```
-8. Start nginx
+9. Start nginx
   ```shell
   sudo service nginx start
   ```
-9. Make a copy of the .env.example file, update it with your PostgreSQL credentials, and add your API keys to it
-  ```shell
-  cp .env.example .env
-  ```
-- 9a. You'll need API keys for the following: [Discogs](https://www.discogs.com/developers), [TicketMaster](https://developer.ticketmaster.com/products-and-docs/apis/getting-started/), and [YouTube](https://developers.google.com/youtube/v3/getting-started)
 10. Transpile React components using Webpack
   ```shell
-  npm run build
+  bun run build
   ```
 11. Start the Express.js server using the PM2 module
   ```shell
-  sudo pm2 --name "Metalink" start "npm run start"
+  sudo pm2 --name "Metalink" start "bun run start"
   ```
 12. Open your default web browser and navigate to http://localhost:3000/ to see the result!
