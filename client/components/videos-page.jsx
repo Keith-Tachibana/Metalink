@@ -76,10 +76,10 @@ class VideosPage extends Component {
         <main className="container-fluid">
           <VideoSearch onSearchTermChange={videoSearch} />
           <div className="row">
-            <div className="col-8 col-sm-8 col-md-8 col-lg-8 col-xl-8 videoresult-container">
+            <div className="col-12 col-md-8 videoresult-container">
               <VideoDetail video={this.state.selectedVideo} />
             </div>
-            <div className="col-4 col-sm-4 col-md-4 col-lg-4 col-xl-4">
+            <div className="col-12 col-md-4">
               <VideoList
                 onVideoSelect={selectedVideo =>
                   this.setState({ selectedVideo })
