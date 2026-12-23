@@ -2,6 +2,8 @@ import React, { Component } from 'react';
 import { withRouter, Link } from 'react-router-dom';
 import axios from 'axios';
 
+import PageHeader from './page-header';
+
 class EmailPassword extends Component {
   constructor(props) {
     super(props);
@@ -11,7 +13,7 @@ class EmailPassword extends Component {
       message: '',
       emailError: false,
       length: 0,
-      validating: false
+      validating: false,
     };
     this.handleChange = this.handleChange.bind(this);
     this.handleBlur = this.handleBlur.bind(this);
@@ -21,32 +23,35 @@ class EmailPassword extends Component {
   handleChange(event) {
     const { name, value } = event.target;
     const emailRegExp = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i;
-    this.setState(prevState => {
-      return {
-        [name]: value,
-        length: value.length
-      };
-    }, () => {
-      this.setState({
-        emailError: emailRegExp.test(this.state.email)
-      });
-    });
+    this.setState(
+      prevState => {
+        return {
+          [name]: value,
+          length: value.length,
+        };
+      },
+      () => {
+        this.setState({
+          emailError: emailRegExp.test(this.state.email),
+        });
+      }
+    );
   }
 
   handleBlur() {
     this.setState({
-      validating: true
+      validating: true,
     });
   }
 
   alertEmail() {
-    return (this.state.validating && this.state.emailError === false)
+    return this.state.validating && this.state.emailError === false
       ? 'Please enter a valid e-mail address.'
       : null;
   }
 
   alertLength() {
-    return (this.state.validating && this.state.length === 0)
+    return this.state.validating && this.state.length === 0
       ? 'Please fill out your e-mail address.'
       : null;
   }
@@ -64,24 +69,24 @@ class EmailPassword extends Component {
       this.setState(prevState => {
         return {
           error: false,
-          message: ''
+          message: '',
         };
       });
     } else {
       axios
         .post('/api/email', {
-          email: this.state.email
+          email: this.state.email,
         })
         .then(response => {
           if (response.data.message === 'Password reset e-mail sent!') {
             this.setState(prevState => ({
               error: false,
-              message: 'Password reset e-mail sent!'
+              message: 'Password reset e-mail sent!',
             }));
           } else {
             this.setState(prevState => ({
               error: false,
-              message: ''
+              message: '',
             }));
           }
         })
@@ -89,7 +94,7 @@ class EmailPassword extends Component {
           console.error(error.message);
           this.setState(prevState => ({
             error: true,
-            message: 'That e-mail address was not found.'
+            message: 'That e-mail address was not found.',
           }));
         });
     }
@@ -99,25 +104,33 @@ class EmailPassword extends Component {
     const { message } = this.state;
     return (
       <React.Fragment>
-        <header className="container-fluid mb-4">
-          <div className="row">
-            <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
-              <picture>
-                <source srcSet="/images/metalink.webp" type="image/webp" />
-                <source srcSet="/images/metalink.png" type="image/png" />
-                <img src="/images/metalink.png" alt="Metalink Logo" className="img-fluid mb-3" />
-              </picture>
-              <h1 className="text-center mt-4">E-mail Password Reset</h1>
-            </div>
-          </div>
-        </header>
+        <div className="container-fluid text-center">
+          <picture>
+            <source srcSet="/images/metalink.webp" type="image/webp" />
+            <source srcSet="/images/metalink.png" type="image/png" />
+            <img
+              src="/images/metalink.png"
+              alt="Metalink Logo"
+              className="img-fluid mb-3"
+            />
+          </picture>
+        </div>
+        <PageHeader title="E-mail Password Reset" />
         <main className="container-fluid mb-4">
           <div className="row">
             <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
               <form>
                 <div className="form-row">
-                  <div className="form-group col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 form-pw" style={{ height: '150px' }}>
-                    <label htmlFor="email">E-mail Address<em className="asterisk">&#42;</em><span className="ml-4"><i className={this.renderIconEmail()}></i></span></label>
+                  <div
+                    className="form-group col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 form-pw"
+                    style={{ height: '150px' }}
+                  >
+                    <label htmlFor="email">
+                      E-mail Address<em className="asterisk">&#42;</em>
+                      <span className="ml-4">
+                        <i className={this.renderIconEmail()}></i>
+                      </span>
+                    </label>
                     <input
                       autoFocus
                       type="email"
@@ -127,26 +140,40 @@ class EmailPassword extends Component {
                       onChange={this.handleChange}
                       onBlur={this.handleBlur}
                       placeholder="example@example.com"
-                      className="form-control" />
-                    <p><small className="text-danger">{this.alertEmail()}</small></p>
-                    <p><small className="text-danger">{this.alertLength()}</small></p>
+                      className="form-control"
+                    />
+                    <p>
+                      <small className="text-danger">{this.alertEmail()}</small>
+                    </p>
+                    <p>
+                      <small className="text-danger">
+                        {this.alertLength()}
+                      </small>
+                    </p>
                   </div>
                 </div>
-                <h6 className="asterisk ml-4 text-center">&#42; &#61; required</h6>
+                <h6 className="asterisk ml-4 text-center">
+                  &#42; &#61; required
+                </h6>
               </form>
             </div>
           </div>
           {message === 'That e-mail address was not found.' && (
             <React.Fragment>
               <div>
-                <h6 className="text-danger text-center">That e-mail address was not recognized. Please try again or register for a new account.</h6>
+                <h6 className="text-danger text-center">
+                  That e-mail address was not recognized. Please try again or
+                  register for a new account.
+                </h6>
               </div>
             </React.Fragment>
           )}
           {message === 'Password reset e-mail sent!' && (
             <React.Fragment>
               <div>
-                <h6 className="text-danger text-center">The password reset e-mail was successfully sent!</h6>
+                <h6 className="text-danger text-center">
+                  The password reset e-mail was successfully sent!
+                </h6>
               </div>
             </React.Fragment>
           )}
@@ -160,10 +187,11 @@ class EmailPassword extends Component {
             </Link>
             <button
               className="btn btn-primary btn-sm ml-2"
-              disabled={(this.state.length === 0) ? 'disabled' : false}
+              disabled={this.state.length === 0 ? 'disabled' : false}
               name="submit"
               type="submit"
-              onClick={this.sendEmail}>
+              onClick={this.sendEmail}
+            >
               <i className="far fa-envelope"></i> Send
             </button>
             <Link to="/signup">

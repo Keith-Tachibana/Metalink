@@ -2,6 +2,8 @@ import React, { Component } from 'react';
 import { withRouter, Link } from 'react-router-dom';
 import axios from 'axios';
 
+import PageHeader from './page-header';
+
 class EditProfile extends Component {
   constructor(props) {
     super(props);
@@ -177,13 +179,7 @@ class EditProfile extends Component {
     ];
     return (
       <React.Fragment>
-        <header className="container-fluid mb-4">
-          <div className="row">
-            <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
-              <h1 className="text-center mt-4">My Profile</h1>
-            </div>
-          </div>
-        </header>
+        <PageHeader title="My Profile" />
         <main className="mx-auto mb-4 profile-container">
           <div className="row">
             <div className="col-5">

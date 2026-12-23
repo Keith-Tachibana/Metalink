@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import moment from 'moment';
 import { io } from 'socket.io-client';
 
+import PageHeader from './page-header';
+
 export default function ChatRoom({ profile }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
@@ -15,7 +17,7 @@ export default function ChatRoom({ profile }) {
       listRef.current.lastElementChild.scrollIntoView({
         block: 'end',
         inline: 'nearest',
-        behavior: 'smooth'
+        behavior: 'smooth',
       });
     }
   }, [messages]);
@@ -28,11 +30,13 @@ export default function ChatRoom({ profile }) {
       .then(r => r.json())
       .then(history => {
         if (Array.isArray(history)) {
-          setMessages(history.map(m => ({
-            body: m.message,
-            user: m.username,
-            time: moment(m.timeSent).format('h:mm:ss A')
-          })));
+          setMessages(
+            history.map(m => ({
+              body: m.message,
+              user: m.username,
+              time: moment(m.timeSent).format('h:mm:ss A'),
+            }))
+          );
         }
       })
       .catch(err => console.error('Chat history error:', err));
@@ -40,7 +44,7 @@ export default function ChatRoom({ profile }) {
     if (profile && profile.username) {
       socket.emit('User connected', {
         username: profile.username,
-        userId: profile.userId
+        userId: profile.userId,
       });
     }
 
@@ -71,27 +75,31 @@ export default function ChatRoom({ profile }) {
 
   return (
     <React.Fragment>
-      <header className="container-fluid">
-        <div className="row">
-          <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
-            <h1 className="text-center mt-4">Chat</h1>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="Chat" />
       <main className="container-fluid mb-4">
         <div className="row justify-content-center align-items-start">
           <div className="col-12 col-sm-12 col-md-8 col-lg-7 col-xl-6">
             <div className="card" style={{ backgroundColor: '#000' }}>
               <div className="card-body" style={{ color: '#FFF' }}>
-                <div className="card-title">Number of people in chat room: {userCount}</div>
+                <div className="card-title">
+                  Number of people in chat room: {userCount}
+                </div>
                 <hr style={{ backgroundColor: '#FFF' }} />
                 <div id="messages" className="chat-container">
                   <ul ref={listRef} style={{ listStyleType: 'none' }}>
                     {messages.map((message, idx) => (
                       <li key={idx}>
-                        <small><span style={{ color: 'lightgrey' }}>{message.time}</span></small>
-                        {' '}<em><span style={{ color: 'darkred' }}>{message.user}:</span></em>
-                        {' '}{message.body}
+                        <small>
+                          <span style={{ color: 'lightgrey' }}>
+                            {message.time}
+                          </span>
+                        </small>{' '}
+                        <em>
+                          <span style={{ color: 'darkred' }}>
+                            {message.user}:
+                          </span>
+                        </em>{' '}
+                        {message.body}
                       </li>
                     ))}
                   </ul>
@@ -104,7 +112,10 @@ export default function ChatRoom({ profile }) {
                     placeholder="Type a message..."
                   />
                   <br />
-                  <button className="btn btn-primary form-control bg-blue-200" type="submit">
+                  <button
+                    className="btn btn-primary form-control bg-blue-200"
+                    type="submit"
+                  >
                     Send Message
                   </button>
                 </form>
@@ -119,13 +130,17 @@ export default function ChatRoom({ profile }) {
               color: '#FFF',
               borderRadius: '6px',
               padding: '12px',
-              marginTop: '5px'
-            }}>
+              marginTop: '5px',
+            }}
+          >
             <h6 className="text-center mb-2">Online Users</h6>
             <hr style={{ backgroundColor: '#555', marginTop: 0 }} />
             <ul style={{ listStyleType: 'none', padding: 0, margin: 0 }}>
               {onlineUsers.map((user, idx) => (
-                <li key={idx} style={{ padding: '4px 0', wordBreak: 'break-word' }}>
+                <li
+                  key={idx}
+                  style={{ padding: '4px 0', wordBreak: 'break-word' }}
+                >
                   <span style={{ color: 'lightgreen' }}>&#9679;</span> {user}
                 </li>
               ))}

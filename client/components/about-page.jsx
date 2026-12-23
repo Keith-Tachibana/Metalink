@@ -1,6 +1,8 @@
 import React, { Component } from 'react';
 import { withRouter } from 'react-router-dom';
 
+import PageHeader from './page-header';
+
 const images = [
   {
     id: 1,
@@ -9,7 +11,7 @@ const images = [
     altsrc: '/images/Jack_Chou.png',
     title: 'Jack Chou',
     subtitle: 'Role: Frontend and Backend Developer',
-    text: 'His experience interacting with Salesforce, Microsoft Access, and SQL in his previous roles ultimately led to his decision to attend an accelerated web development program at LearningFuze. He lives in Fullerton, California.'
+    text: 'His experience interacting with Salesforce, Microsoft Access, and SQL in his previous roles ultimately led to his decision to attend an accelerated web development program at LearningFuze. He lives in Fullerton, California.',
   },
 
   {
@@ -19,7 +21,7 @@ const images = [
     altsrc: '/images/Andrew_Song.png',
     title: 'Andrew Song',
     subtitle: 'Role: Frontend and Backend Developer',
-    text: 'His love of learning new languages and technologies led to his decision to become a full-stack web developer by enrolling in a coding bootcamp at LearningFuze. He is from Irvine, California.'
+    text: 'His love of learning new languages and technologies led to his decision to become a full-stack web developer by enrolling in a coding bootcamp at LearningFuze. He is from Irvine, California.',
   },
 
   {
@@ -29,15 +31,15 @@ const images = [
     altsrc: '/images/Keith_Tachibana.png',
     title: 'Keith Tachibana',
     subtitle: 'Role: Frontend and Backend Developer',
-    text: 'His prior work experience as an IT (Information Technology) Technician led to his decision to change roles and become a full-stack web developer by attending a program at LearningFuze. He resides in Irvine, California.'
-  }
+    text: 'His prior work experience as an IT (Information Technology) Technician led to his decision to change roles and become a full-stack web developer by attending a program at LearningFuze. He resides in Irvine, California.',
+  },
 ];
 
 class AboutPage extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      imageIndex: 0
+      imageIndex: 0,
     };
     this.timerID = null;
     this.handlePrevious = this.handlePrevious.bind(this);
@@ -71,11 +73,11 @@ class AboutPage extends Component {
     this.setState(prevState => {
       if (prevState.imageIndex === 0) {
         return {
-          imageIndex: images.length - 1
+          imageIndex: images.length - 1,
         };
       } else {
         return {
-          imageIndex: prevState.imageIndex - 1
+          imageIndex: prevState.imageIndex - 1,
         };
       }
     });
@@ -85,11 +87,11 @@ class AboutPage extends Component {
     this.setState(prevState => {
       if (prevState.imageIndex === images.length - 1) {
         return {
-          imageIndex: 0
+          imageIndex: 0,
         };
       } else {
         return {
-          imageIndex: prevState.imageIndex + 1
+          imageIndex: prevState.imageIndex + 1,
         };
       }
     });
@@ -97,7 +99,7 @@ class AboutPage extends Component {
 
   handleDot(event) {
     this.setState({
-      imageIndex: Number(event.target.id)
+      imageIndex: Number(event.target.id),
     });
   }
 
@@ -112,7 +114,14 @@ class AboutPage extends Component {
           } else {
             dot = 'far fa-circle mr-2';
           }
-          return <i className={dot} key={index} id={index} onClick={this.handleDot}></i>;
+          return (
+            <i
+              className={dot}
+              key={index}
+              id={index}
+              onClick={this.handleDot}
+            ></i>
+          );
         })}
       </React.Fragment>
     );
@@ -121,36 +130,55 @@ class AboutPage extends Component {
   render() {
     return (
       <React.Fragment>
-        <header className="container-fluid mt-4">
-          <div className="row">
-            <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
-              <h1 className="text-center">About</h1>
-            </div>
-          </div>
-        </header>
+        <PageHeader title="About" />
         <main className="container-fluid">
           <div className="row">
             <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
-              <div className="carousel" style={{ width: '450px', margin: 'auto' }}>
-                <i className="previous fas fa-chevron-left" onClick={this.handlePrevious}></i>
-                <div className="card bg-dark" style={{ overflowX: 'hidden', overflowY: 'auto' }}>
+              <div
+                className="carousel"
+                style={{ width: '450px', margin: 'auto' }}
+              >
+                <i
+                  className="previous fas fa-chevron-left"
+                  onClick={this.handlePrevious}
+                ></i>
+                <div
+                  className="card bg-dark"
+                  style={{ overflowX: 'hidden', overflowY: 'auto' }}
+                >
                   <picture>
-                    <source srcSet={images[this.state.imageIndex].src} type="image/webp" />
-                    <source srcSet={images[this.state.imageIndex].altsrc} type="image/png" />
+                    <source
+                      srcSet={images[this.state.imageIndex].src}
+                      type="image/webp"
+                    />
+                    <source
+                      srcSet={images[this.state.imageIndex].altsrc}
+                      type="image/png"
+                    />
                     <img
                       className="card-img-top"
                       height="250"
                       src={images[this.state.imageIndex].altsrc}
                       alt={images[this.state.imageIndex].alt}
-                      key={images[this.state.imageIndex].id} />
+                      key={images[this.state.imageIndex].id}
+                    />
                   </picture>
                   <div className="card-body">
-                    <h5 className="card-title text-danger">{images[this.state.imageIndex].title}</h5>
-                    <h6 className="card-subtitle mb-2 text-info">{images[this.state.imageIndex].subtitle}</h6>
-                    <p className="card-text text-white">{images[this.state.imageIndex].text}</p>
+                    <h5 className="card-title text-danger">
+                      {images[this.state.imageIndex].title}
+                    </h5>
+                    <h6 className="card-subtitle mb-2 text-info">
+                      {images[this.state.imageIndex].subtitle}
+                    </h6>
+                    <p className="card-text text-white">
+                      {images[this.state.imageIndex].text}
+                    </p>
                   </div>
                 </div>
-                <i className="next fas fa-chevron-right" onClick={this.handleNext}></i>
+                <i
+                  className="next fas fa-chevron-right"
+                  onClick={this.handleNext}
+                ></i>
               </div>
             </div>
             <div className="dot">

@@ -9,6 +9,8 @@
  */
 html {
   overflow-x: hidden;
+  /* Centered content stays put whether or not a page is tall enough to scroll */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -326,7 +328,7 @@ footer div span {
   border: 1px solid #000;
 }
 
-.concertsearch-form {
+.search-form {
   width: 500px;
   max-width: 100%;
 }
@@ -354,16 +356,6 @@ footer div span {
   object-fit: cover;
   object-position: center top;
   background-color: #1a1a1a;
-}
-
-.search-bar {
-  margin: 20px;
-}
-
-.search-bar input {
-  padding-left: 10px;
-  background-color: #000;
-  color: #fff;
 }
 
 .band-card {
@@ -453,7 +445,7 @@ footer div span {
     height: 439px;
     padding-left: 1.25rem;
   }
-  .concertsearch-form,
+  .search-form,
   .concertsearch-table {
     width: 345px;
   }
@@ -509,7 +501,7 @@ footer div span {
     object-fit: cover;
   }
   .login-form,
-  .concertsearch-form {
+  .search-form {
     width: 375px;
   }
   .posts-container {

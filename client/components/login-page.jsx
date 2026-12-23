@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, withRouter } from 'react-router-dom';
 
+import PageHeader from './page-header';
+
 class LoginPage extends React.Component {
   constructor(props) {
     super(props);
@@ -27,13 +29,13 @@ class LoginPage extends React.Component {
     const { username, password } = this.state;
     const { history, getProfile } = this.props;
     if (username === '' || password === '') {
-      this.setState((prevState) => {
+      this.setState(prevState => {
         return {
           isEmpty: true,
         };
       });
     } else {
-      this.setState((prevState) => {
+      this.setState(prevState => {
         return {
           isEmpty: false,
         };
@@ -47,21 +49,21 @@ class LoginPage extends React.Component {
       body: JSON.stringify(request),
       headers,
     })
-      .then((response) =>
-        response.json().then((result) => ({ ok: response.ok, result }))
+      .then(response =>
+        response.json().then(result => ({ ok: response.ok, result }))
       )
       .then(({ ok, result }) => {
         // Failed logins come back as { error: '...' } from the server's error
         // handler; only a 200 carries the userId.
         if (!ok) {
-          this.setState((prevState) => ({
+          this.setState(prevState => ({
             incorrectPassword:
               result.error === 'You entered an incorrect password.',
             wrongUsername: result.error === 'No user found with that username.',
           }));
           if (result.error) console.error(result.error);
         } else {
-          this.setState((prevState) => ({
+          this.setState(prevState => ({
             incorrectPassword: false,
             wrongUsername: false,
           }));
@@ -69,29 +71,25 @@ class LoginPage extends React.Component {
           history.push(`/home/${result}`);
         }
       })
-      .catch((err) => console.error(err.message));
+      .catch(err => console.error(err.message));
   }
 
   render() {
     return (
       <React.Fragment>
-        <header className="container-fluid mb-4">
-          <div className="row">
-            <div className="col-12 text-center">
-              <picture>
-                <source srcSet="/images/login.webp" type="image/webp" />
-                <source srcSet="/images/login.png" type="image/png" />
-                <img
-                  src="/images/login.png"
-                  alt="Pentagram"
-                  className="mb-3 login-heading"
-                />
-              </picture>
-              <h1 className="text-center mt-4 mb-4">Welcome to Metalink</h1>
-              <h4 className="text-center">Your link to all things metal!</h4>
-            </div>
-          </div>
-        </header>
+        <div className="container-fluid text-center">
+          <picture>
+            <source srcSet="/images/login.webp" type="image/webp" />
+            <source srcSet="/images/login.png" type="image/png" />
+            <img
+              src="/images/login.png"
+              alt="Pentagram"
+              className="mb-3 login-heading"
+            />
+          </picture>
+        </div>
+        <PageHeader title="Welcome to Metalink" />
+        <h4 className="text-center mb-4">Your link to all things metal!</h4>
         <form className="mx-auto login-form">
           <div className="form-row">
             <div className="form-group col-12">

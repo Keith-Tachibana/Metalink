@@ -1,10 +1,12 @@
 import React, { Component } from 'react';
 
+import SearchField from './search-field';
+
 class VideoSearch extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      term: ''
+      term: '',
     };
   }
 
@@ -15,17 +17,13 @@ class VideoSearch extends Component {
 
   render() {
     return (
-      <div className="search-bar">
-        <label htmlFor="search">Video Search</label>
-        <input
-          value={this.state.term}
-          type="search"
-          name="search"
-          id="search"
-          placeholder="Search for videos"
-          className="form-control"
-          onChange={event => this.onInputChange(event.target.value)} />
-      </div>
+      <SearchField
+        label="Video Search"
+        placeholder="Search for videos"
+        value={this.state.term}
+        onChange={event => this.onInputChange(event.target.value)}
+        onSubmit={event => event.preventDefault()}
+      />
     );
   }
 }

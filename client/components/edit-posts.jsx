@@ -2,6 +2,7 @@ import React, { Component } from 'react';
 import { withRouter } from 'react-router-dom';
 
 import EditPostCard from './edit-post-card';
+import PageHeader from './page-header';
 
 class EditPosts extends Component {
   constructor(props) {
@@ -10,7 +11,7 @@ class EditPosts extends Component {
       subject: '',
       datePosted: '',
       content: '',
-      postId: null
+      postId: null,
     };
     this.handleChange = this.handleChange.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
@@ -23,7 +24,7 @@ class EditPosts extends Component {
         subject: editing.subject,
         datePosted: editing.datePosted,
         content: editing.content,
-        postId: editing.postId
+        postId: editing.postId,
       });
     }
   }
@@ -31,7 +32,7 @@ class EditPosts extends Component {
   handleChange(event) {
     const { name, value } = event.target;
     this.setState({
-      [name]: value
+      [name]: value,
     });
   }
 
@@ -41,44 +42,48 @@ class EditPosts extends Component {
     const entry = {
       subject: this.state.subject,
       content: this.state.content,
-      postId: parseInt(this.state.postId)
+      postId: parseInt(this.state.postId),
     };
     updatePostFetch(entry);
   }
 
   render() {
     const { posts, updatePost, deletePost, profile } = this.props;
-    const userPosts = posts.filter(postobj => postobj.userId === profile.userId);
-    const postCard = userPosts.length === 0
-      ? <h3 className="text-center">You have no posts! Make some &#129304;</h3>
-      : userPosts.map(post => {
-        return (
-          <EditPostCard
-            key={post.postId}
-            subject={post.subject}
-            datePosted={post.datePosted}
-            content={post.content}
-            postId={post.postId}
-            updatePost={updatePost}
-            deletePost={deletePost}
-          />
-        );
-      });
+    const userPosts = posts.filter(
+      postobj => postobj.userId === profile.userId
+    );
+    const postCard =
+      userPosts.length === 0 ? (
+        <h3 className="text-center">You have no posts! Make some &#129304;</h3>
+      ) : (
+        userPosts.map(post => {
+          return (
+            <EditPostCard
+              key={post.postId}
+              subject={post.subject}
+              datePosted={post.datePosted}
+              content={post.content}
+              postId={post.postId}
+              updatePost={updatePost}
+              deletePost={deletePost}
+            />
+          );
+        })
+      );
     return (
       <React.Fragment>
-        <header className="container-fluid mb-4">
-          <div className="row">
-            <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
-              <h1 className="text-center mt-4">Edit Posts</h1>
-            </div>
-          </div>
-        </header>
+        <PageHeader title="Edit Posts" />
         <main className="container-fluid mb-4">
           <div className="row justify-content-center">
-            <div className="col-11 col-md-10 col-lg-8" style={{ height: '224px', overflowX: 'hidden', overflowY: 'auto' }}>
-              <div className="list-group">
-                {postCard}
-              </div>
+            <div
+              className="col-11 col-md-10 col-lg-8"
+              style={{
+                height: '224px',
+                overflowX: 'hidden',
+                overflowY: 'auto',
+              }}
+            >
+              <div className="list-group">{postCard}</div>
             </div>
           </div>
           <div className="row justify-content-center mt-4">
@@ -91,7 +96,8 @@ class EditPosts extends Component {
                     value={this.state.subject}
                     placeholder="Post Subject"
                     onChange={this.handleChange}
-                    className="form-control" />
+                    className="form-control"
+                  />
                 </div>
                 <div className="input-group mb-4">
                   <textarea
@@ -101,13 +107,14 @@ class EditPosts extends Component {
                     onChange={this.handleChange}
                     className="form-control form-textarea"
                     cols="30"
-                    rows="3">
-                  </textarea>
+                    rows="3"
+                  ></textarea>
                 </div>
                 <button
                   name="update"
                   type="submit"
-                  className="btn btn-success mr-2 form-buttons">
+                  className="btn btn-success mr-2 form-buttons"
+                >
                   Update
                 </button>
               </form>

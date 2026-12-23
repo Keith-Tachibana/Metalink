@@ -1,6 +1,8 @@
 import React, { Component } from 'react';
 
 import loadGoogleMaps from './load-google-maps';
+import PageHeader from './page-header';
+import SearchField from './search-field';
 
 const DEFAULT_CENTER = { lat: 33.634928, lng: -117.740481 };
 
@@ -19,7 +21,7 @@ export default class SearchConcerts extends Component {
     this.state = {
       concerts: [],
       message: '',
-      loading: true
+      loading: true,
     };
     this.timeout = null;
     this.map = null;
@@ -39,7 +41,10 @@ export default class SearchConcerts extends Component {
       })
       .catch(err => {
         console.error(err);
-        this.setState({ loading: false, message: 'The map could not be loaded. Please refresh and try again.' });
+        this.setState({
+          loading: false,
+          message: 'The map could not be loaded. Please refresh and try again.',
+        });
       });
   }
 
@@ -63,20 +68,28 @@ export default class SearchConcerts extends Component {
 
   getConcerts(searchTerm) {
     if (!ZIP_PATTERN.test(searchTerm) && !CITY_PATTERN.test(searchTerm)) {
-      return this.setState({ message: 'Enter a US zip code or a city name (e.g. Irvine or Irvine, CA)' });
+      return this.setState({
+        message:
+          'Enter a US zip code or a city name (e.g. Irvine or Irvine, CA)',
+      });
     }
     this.setState({ message: 'Loading...' });
     fetch(`/api/concerts/${encodeURIComponent(searchTerm)}`)
       .then(res => res.json())
       .then(concerts => {
-        this.setState({
-          concerts,
-          message: concerts.error ? concerts.error : ''
-        }, () => this.updateMarkers());
+        this.setState(
+          {
+            concerts,
+            message: concerts.error ? concerts.error : '',
+          },
+          () => this.updateMarkers()
+        );
       })
       .catch(err => {
         console.error(err);
-        this.setState({ message: 'Something went wrong while searching for concerts.' });
+        this.setState({
+          message: 'Something went wrong while searching for concerts.',
+        });
       });
   }
 
@@ -87,7 +100,7 @@ export default class SearchConcerts extends Component {
       center: DEFAULT_CENTER,
       zoom: 10,
       disableDefaultUI: true,
-      zoomControl: true
+      zoomControl: true,
     });
     this.infoWindow = new window.google.maps.InfoWindow();
   }
@@ -114,7 +127,7 @@ export default class SearchConcerts extends Component {
     concerts.forEach(concert => {
       const position = {
         lat: parseFloat(concert.lat),
-        lng: parseFloat(concert.long)
+        lng: parseFloat(concert.long),
       };
       if (Number.isNaN(position.lat) || Number.isNaN(position.lng)) return;
 
@@ -123,7 +136,7 @@ export default class SearchConcerts extends Component {
         map: this.map,
         title: concert.name,
         icon: '/images/marker.gif',
-        animation: google.maps.Animation.DROP
+        animation: google.maps.Animation.DROP,
       });
 
       const contentString =
@@ -157,56 +170,73 @@ export default class SearchConcerts extends Component {
 
   render() {
     const { concerts } = this.state;
-    const resultItems = !Array.isArray(concerts)
-      ? <tbody><tr><td>{concerts && concerts.error ? concerts.error : 'No concerts found.'}</td></tr></tbody>
-      : concerts.map((concert, idx) => {
+    const resultItems = !Array.isArray(concerts) ? (
+      <tbody>
+        <tr>
+          <td>
+            {concerts && concerts.error ? concerts.error : 'No concerts found.'}
+          </td>
+        </tr>
+      </tbody>
+    ) : (
+      concerts.map((concert, idx) => {
         const newDate = formatDate(concert.date);
         return (
           <tbody key={idx} className="table-hover">
             <tr>
-              <td className="text-danger">{newDate}: {concert.venues} @ {concert.location}</td>
+              <td className="text-danger">
+                {newDate}: {concert.venues} @ {concert.location}
+              </td>
             </tr>
             <tr>
-              <td><img src={concert.image} alt={concert.name} style={{ objectFit: 'cover', height: '90px', width: '160px' }} /></td>
+              <td>
+                <img
+                  src={concert.image}
+                  alt={concert.name}
+                  style={{ objectFit: 'cover', height: '90px', width: '160px' }}
+                />
+              </td>
             </tr>
             <tr>
               <td>{concert.name}</td>
             </tr>
             <tr>
-              <td><a href={`${concert.url}`} target="_blank" rel="noopener noreferrer">Order Tickets Here</a></td>
+              <td>
+                <a
+                  href={`${concert.url}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Order Tickets Here
+                </a>
+              </td>
             </tr>
           </tbody>
         );
-      });
+      })
+    );
     return (
       <div>
-        <header className="container-fluid">
-          <div className="row">
-            <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
-              <h1 className="text-center mt-4">Concerts Near You</h1>
-            </div>
-          </div>
-        </header>
+        <PageHeader title="Concerts Near You" />
         <main className="container-fluid">
-          <div className="row">
-            <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
-              <form className="form-group mx-auto mb-2 concertsearch-form" onSubmit={this.handleSubmit} noValidate>
-                <label htmlFor="search">Zip Code or City</label>
-                <input onChange={this.handleChange}
-                  id="search" name="search"
-                  type="text" className="form-control"
-                  placeholder="Enter zip code or city (e.g. 92618 or Irvine, CA)" maxLength="60" autoComplete="off" />
-              </form>
-            </div>
-          </div>
+          <SearchField
+            label="Zip Code or City"
+            placeholder="Enter zip code or city (e.g. 92618 or Irvine, CA)"
+            maxLength="60"
+            autoComplete="off"
+            onChange={this.handleChange}
+            onSubmit={this.handleSubmit}
+          />
         </main>
         <div id="map" className="concert-map mx-auto mb-2"></div>
         <div className="concertsearch-table mx-auto mb-5">
-          {this.state.message
-            ? <h3 className="text-center">{this.state.message}</h3>
-            : <table className="table table-sm table-dark table-striped">
+          {this.state.message ? (
+            <h3 className="text-center">{this.state.message}</h3>
+          ) : (
+            <table className="table table-sm table-dark table-striped">
               {resultItems}
-            </table>}
+            </table>
+          )}
         </div>
       </div>
     );
