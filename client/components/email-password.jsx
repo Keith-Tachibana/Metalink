@@ -122,7 +122,7 @@ class EmailPassword extends Component {
               <form>
                 <div className="form-row">
                   <div
-                    className="form-group col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 form-pw"
+                    className="form-group col-12 form-pw"
                     style={{ height: '150px' }}
                   >
                     <label htmlFor="email">
