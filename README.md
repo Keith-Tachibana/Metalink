@@ -125,6 +125,6 @@ _*_ [Wireframe available here](https://github.com/Keith-Tachibana/Metalink/wiki)
   ```
 11. Start the Express.js server using the PM2 module
   ```shell
-  sudo pm2 --name "Metalink" start "bun run start"
+  sudo NODE_ENV=production pm2 start server/index.js --name "Metalink" --interpreter "$(which bun)"
   ```
 12. Open your default web browser and navigate to http://localhost:3000/ to see the result!
