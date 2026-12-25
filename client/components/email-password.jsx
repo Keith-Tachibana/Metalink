@@ -118,8 +118,8 @@ class EmailPassword extends Component {
         <PageHeader title="E-mail Password Reset" />
         <main className="container-fluid mb-4">
           <div className="row">
-            <div className="col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12">
-              <form>
+            <div className="col-12">
+              <form className="mx-auto search-form">
                 <div className="form-row">
                   <div
                     className="form-group col-12 form-pw"
